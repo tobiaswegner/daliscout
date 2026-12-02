@@ -285,6 +285,7 @@ describe('queries', () => {
     expect(b.tx(S5, 0x9b)).toBe(255);            // power failure (fresh gear, no arc command yet)
     b.tx(D5, 0); expect(b.tx(S5, 0x93)).toBeUndefined();
     expect(b.tx(S5, 0x9b)).toBeUndefined();      // an arc power command clears it
+    expect(b.tx(S5, 0xaa)).toBeUndefined();      // no control gear failure
   });
   it('level and limit queries', () => {
     const b = bench({ shortAddress: 5, physicalMin: 7 });

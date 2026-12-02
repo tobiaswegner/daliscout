@@ -59,6 +59,7 @@
     { "code": 166, "name": "QUERY MANUFACTURER SPECIFIC MODE", "answer": "byte" },
     { "code": 167, "name": "QUERY NEXT DEVICE TYPE", "answer": "device-type" },
     { "code": 168, "name": "QUERY EXTENDED FADE TIME", "answer": "byte" },
+    { "code": 170, "name": "QUERY CONTROL GEAR FAILURE", "answer": "yes-no" },
     { "code": 176, "range": 16, "name": "QUERY SCENE LEVEL", "param": "scene", "answer": "level" },
     { "code": 192, "name": "QUERY GROUPS 0-7", "answer": "bitmask" },
     { "code": 193, "name": "QUERY GROUPS 8-15", "answer": "bitmask" },

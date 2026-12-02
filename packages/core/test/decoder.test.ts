@@ -54,6 +54,11 @@ describe('standard commands', () => {
   it('reports unknown DTR0', () => {
     expect(dec('87 44').params).toEqual(['DTR0=?']);
   });
+  it('decodes QUERY CONTROL GEAR FAILURE (ed.2, 0xAA)', () => {
+    const r = dec('FF AA');
+    expect(r.unknown).toBe(false);
+    expect(r.command).toBe('QUERY CONTROL GEAR FAILURE');
+  });
   it('unknown commands are kept and flagged', () => {
     const r = dec('0B 2C'.replace('2C', 'D0'));
     expect(r.unknown).toBe(true);

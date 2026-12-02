@@ -374,6 +374,7 @@ export class Gear {
       case op === 0xa6: return undefined; // manufacturer specific mode: not supported
       case op === 0xa7: return this.nextDeviceTypeAnswer();
       case op === 0xa8: return s.extendedFadeTime;
+      case op === 0xaa: return undefined; // control gear failure: the simulator never reports one (status bit 0 is 0)
       case op >= 0xb0 && op <= 0xbf: return s.scenes[op & 0x0f];
       case op === 0xc0: return s.groups & 0xff;
       case op === 0xc1: return (s.groups >> 8) & 0xff;
