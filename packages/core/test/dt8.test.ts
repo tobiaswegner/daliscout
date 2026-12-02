@@ -354,6 +354,29 @@ describe('DT6', () => {
   });
 });
 
+describe('DT0', () => {
+  const dt0 = () => bench({ deviceTypes: [0] });
+  it('reports device type 0 and extended version 1, and nothing else', () => {
+    const b = dt0();
+    expect(b.tx(0x0b, 0x99)).toBe(0);
+    expect(b.s.dt6).toBeUndefined();
+    expect(b.ext(0, 0xff)).toBe(1);
+    for (const op of [0xe0, 0xe3, 0xed, 0xee, 0xf0, 0xfc]) expect(b.ext(0, op)).toBeUndefined();
+    expect(b.ext(6, 0xff)).toBeUndefined();   // not DT6
+  });
+  it('lamp failure shows in the standard status', () => {
+    const b = dt0();
+    b.g.setFault({ lampFailure: true });
+    expect(b.tx(0x0b, 0x92)).toBe(255);
+  });
+  it('DT0 and DT6 can be combined in one gear', () => {
+    const b = bench({ deviceTypes: [0, 6] });
+    expect(b.tx(0x0b, 0x99)).toBe(254);
+    expect(b.ext(0, 0xff)).toBe(1);
+    expect(b.ext(6, 0xed)).toBe(0b0101);
+  });
+});
+
 describe('send-twice with ENABLE DEVICE TYPE in between', () => {
   it('the ENABLE frame does not break the pair, other frames do', () => {
     const b = dt8('rgb-ct');

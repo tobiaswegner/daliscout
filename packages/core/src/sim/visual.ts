@@ -10,9 +10,11 @@ export function gearBrightness(s: GearState): number {
   return levelToPercent(s.actualLevel) / 100;
 }
 
-/** Colour of the emitted light at full brightness: DT8 colour state, or warm white for other gear. */
+/** Colour of the emitted light at full brightness: DT8 colour state, neutral white for LED, cool white for fluorescent, else warm white. */
 export function gearColour(s: GearState): Rgb {
-  return s.dt8 ? renderColour(s.dt8) : s.dt6 ? [255, 244, 229] : [255, 214, 140];
+  if (s.dt8) return renderColour(s.dt8);
+  if (s.dt6) return [255, 244, 229];
+  return s.deviceTypes.includes(0) ? [236, 244, 255] : [255, 214, 140];
 }
 
 /** Short label of a DT8 gear's capabilities, e.g. "RGB+CT". */

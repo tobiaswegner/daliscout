@@ -48,14 +48,12 @@ function conforms(t: unknown, v: unknown, path: string): void {
 const FADE = { startLevel: 0, targetLevel: 0, startUs: 0, durationUs: 0 };
 
 /**
- * Earlier versions called the LED gear "DT0" (device type 0, state key `dt0`). Its commands are those
- * of DT6 (IEC 62386-207), so such saved gear is loaded as DT6.
+ * Earlier versions gave DT0 gear a `dt0` state with LED settings (dimming curve, fast fade time,
+ * current protector). Those belong to DT6; DT0 has no state of its own, so the key is dropped and the
+ * gear stays DT0.
  */
 function migrateDt0(raw: Record<string, unknown>): void {
-  if (!isObj(raw['dt0']) || 'dt6' in raw) return;
-  raw['dt6'] = raw['dt0'];
   delete raw['dt0'];
-  raw['deviceTypes'] = (raw['deviceTypes'] as number[]).map((d) => (d === 0 ? 6 : d));
 }
 
 /** Check one gear state from untrusted input and return a deep copy of it. */

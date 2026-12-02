@@ -114,7 +114,7 @@ export interface GearState {
   searchAddress: number;
   /** Bit n set = member of group n. */
   groups: number;
-  /** Device types this gear implements (6 = LED, 8 = colour, ...). */
+  /** Device types this gear implements (0 = fluorescent, 6 = LED, 8 = colour, ...). */
   deviceTypes: number[];
   /** Index into deviceTypes for QUERY NEXT DEVICE TYPE. */
   nextDeviceTypeIndex: number;

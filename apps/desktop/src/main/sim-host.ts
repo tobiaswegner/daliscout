@@ -201,7 +201,7 @@ export class SimHost {
         const n = Math.max(1, Math.min(65, Math.floor(cmd.count)));
         if (sim.gears.length + n > sim.maxGears) throw new Error(`At most ${sim.maxGears} gears fit (have ${sim.gears.length})`);
         const gt = cmd.gearType ?? 'plain';
-        const cfg: GearConfig = gt === 'plain' ? {} : gt === 'dt6' ? { deviceTypes: [6] } : { colour: gt };
+        const cfg: GearConfig = gt === 'plain' ? {} : gt === 'dt0' ? { deviceTypes: [0] } : gt === 'dt6' ? { deviceTypes: [6] } : { colour: gt };
         if (cmd.addressed) {
           // lowest free short addresses; the rest stay unaddressed
           const used = new Set(sim.gears.map((g) => g.s.shortAddress));
@@ -229,11 +229,11 @@ export class SimHost {
         sim.clear();
         const mix: [number, GearConfig][] = [
           [20, { colour: 'rgb-ct' }], [10, { colour: 'rgbw' }], [10, { colour: 'rgb' }], [5, { colour: 'tc' }],
-          [10, { deviceTypes: [6] }], [10, {}]
+          [5, { deviceTypes: [6] }], [5, { deviceTypes: [0] }], [10, {}]
         ];
         let n = 0;
         for (const [count, cfg] of mix) for (let i = 0; i < count; i++, n++) sim.addGear({ ...cfg, shortAddress: n < 64 ? n : null });
-        return 'Added 65 gears: 20 RGB+CT, 10 RGBW, 10 RGB, 5 CT, 10 DT6, 10 plain';
+        return 'Added 65 gears: 20 RGB+CT, 10 RGBW, 10 RGB, 5 CT, 5 DT6, 5 DT0, 10 plain';
       }
       case 'rename': gear(cmd.id).s.name = cmd.name.slice(0, 40); gear(cmd.id).onChange?.(); return undefined;
       case 'setLevel': gear(cmd.id).forceLevel(cmd.level); return undefined;

@@ -92,15 +92,23 @@ describe('simulator state save / restore', () => {
   });
 });
 
-describe('state files from before the DT6 rename', () => {
-  it('loads gear saved as "DT0" (device type 0, key dt0) as DT6', () => {
+describe('state files from before DT6 existed', () => {
+  it('DT0 gear with the old dt0 (LED settings) state stays DT0 and drops that state', () => {
     const a = build();
     const file = a.exportState(0) as unknown as { gears: { state: Record<string, unknown> }[] };
     const st = file.gears[1]!.state;
     st['dt0'] = st['dt6']; delete st['dt6']; st['deviceTypes'] = [0];
     const parsed = parseSimState(JSON.stringify(file));
-    expect(parsed.gears[1]!.state.deviceTypes).toEqual([6]);
-    expect(parsed.gears[1]!.state.dt6).toBeDefined();
+    expect(parsed.gears[1]!.state.deviceTypes).toEqual([0]);
+    expect(parsed.gears[1]!.state.dt6).toBeUndefined();
     expect('dt0' in parsed.gears[1]!.state).toBe(false);
+  });
+  it('round-trips DT0 next to DT6', () => {
+    const a = build();
+    a.addGear({ shortAddress: 5, deviceTypes: [0] });
+    const b = new Simulation();
+    b.importState(parseSimState(JSON.stringify(a.exportState(0))), 0);
+    expect(b.snapshot()).toEqual(a.snapshot());
+    expect(b.gear(4)!.s.deviceTypes).toEqual([0]);
   });
 });
