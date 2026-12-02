@@ -88,7 +88,47 @@ describe('DT6 answers and QUERY EXTENDED VERSION NUMBER', () => {
     }
   });
   it('device types without a table still show other opcodes generically', () => {
-    const r = run(['C1 01', 'FF E0']);
-    expect(r[1]!.command).toBe('DT1 EXTENDED COMMAND');
+    const r = run(['C1 07', 'FF E0']);
+    expect(r[1]!.command).toBe('DT7 EXTENDED COMMAND');
+  });
+});
+
+describe('DT1 emergency lighting', () => {
+  it('names control commands and marks them send-twice', () => {
+    const r = run(['C1 01', 'FF E3', 'C1 01', 'FF E4', 'C1 01', 'FF E5', 'C1 01', '0B E1']);
+    expect(r[1]!.command).toBe('DT1 START FUNCTION TEST');
+    expect(r[1]!.sendTwice).toBe(true);
+    expect(r[3]!.command).toBe('DT1 START DURATION TEST');
+    expect(r[5]!.command).toBe('DT1 STOP TEST');
+    expect(r[7]!.command).toBe('DT1 INHIBIT');
+  });
+  it('shows the DTR0 meaning of configuration commands', () => {
+    expect(run(['A3 07', 'C1 01', '0B EC'])[2]!.params).toEqual(['7 days']);
+    expect(run(['A3 00', 'C1 01', '0B EC'])[2]!.params).toEqual(['off (no automatic function test)']);
+    expect(run(['A3 0D', 'C1 01', '0B ED'])[2]!.params).toEqual(['13 weeks']);
+    expect(run(['A3 00', 'C1 01', '0B EE'])[2]!.params).toEqual(['15 min']);
+    expect(run(['A3 04', 'C1 01', '0B EF'])[2]!.params).toEqual(['120 s']);
+    expect(run(['A3 FE', 'C1 01', '0B E9'])[2]!.params).toEqual(['level 254 (100.0 %)']);
+    expect(run(['A3 05', 'C1 01', '0B F2'])[2]!.params).toEqual(['duration test interval (weeks)']);
+    expect(run(['A3 00', 'C1 01', '0B FE'])[2]!.params).toEqual(['restore factory default settings']);
+  });
+  it('formats status, failure and timing answers', () => {
+    const r = run([
+      'C1 01', '0B FD', '0E',          // emergency status
+      'C1 01', '0B FC', '48',          // failure status
+      'C1 01', '0B F9', '5A',          // rated duration 90 x 2 min
+      'C1 01', '0B F3', 'FF',          // duration test result: max
+      'C1 01', '0B F1', 'FF'           // battery charge unknown
+    ]);
+    expect(r[1]!.command).toBe('DT1 QUERY EMERGENCY STATUS');
+    expect(r[2]!.summary).toContain('function test done (result valid), duration test done (result valid), battery fully charged');
+    expect(r[5]!.summary).toContain('emergency lamp failure, function test failed');
+    expect(r[8]!.summary).toContain('180 min (90)');
+    expect(r[11]!.summary).toContain('510 min or longer');
+    expect(r[14]!.summary).toContain('unknown');
+  });
+  it('QUERY EMERGENCY MODE', () => {
+    const r = run(['C1 01', '0B FA', '04']);
+    expect(r[2]!.summary).toContain('emergency mode');
   });
 });

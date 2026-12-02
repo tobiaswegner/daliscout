@@ -1,5 +1,6 @@
 import table from '../data/commands-ext.json';
 import type { AnswerKind } from './commands.js';
+import { formatLevel } from './level.js';
 
 export interface ExtCommandDef {
   code: number;
@@ -10,6 +11,12 @@ export interface ExtCommandDef {
   fmt?: string;
   /** Bit names (bit 0 first) for answer kind 'bits'. */
   bits?: string[];
+  /** Answer kind 'scaled' and fmt 'dtr0Scaled': value × scale, in unit. */
+  scale?: number;
+  unit?: string;
+  /** Meaning of the value 0 (fmt 'dtr0Scaled') or 255 (answer kind 'scaled'). */
+  at0?: string;
+  at255?: string;
 }
 
 const byType = new Map<number, Map<number, ExtCommandDef>>();
@@ -46,6 +53,19 @@ function selectorName(sel: number): string {
   return `unknown selector ${sel}`;
 }
 
+/** DT1 QUERY TEST TIMING: what the answer means for each DTR0 selector. */
+const TEST_TIMING = [
+  'next function test, high byte (× 64 h)', 'next function test, low byte (× 15 min)',
+  'next duration test, high byte (× 64 h)', 'next duration test, low byte (× 15 min)',
+  'function test interval (days)', 'duration test interval (weeks)', 'test execution timeout (days)', 'prolong time (× 30 s)'
+];
+
+/** An answer byte that counts `scale` units, e.g. QUERY RATED DURATION in 2 min steps. */
+export function formatScaled(b: number, def: Pick<ExtCommandDef, 'scale' | 'unit' | 'at255'>): string {
+  if (b === 255 && def.at255) return `${def.at255} (255)`;
+  return `${b * (def.scale ?? 1)} ${def.unit ?? ''}`.trim() + ` (${b})`;
+}
+
 /** Human-readable parameters of a DT6/DT8 extended command, using the tracked DTR contents. */
 export function describeExtParams(def: ExtCommandDef, r: DtrValues): string[] {
   const { dtr0: d0, dtr1: d1, dtr2: d2 } = r;
@@ -76,6 +96,14 @@ export function describeExtParams(def: ExtCommandDef, r: DtrValues): string[] {
       return d0 === undefined ? unknown : [selectorName(d0)];
     case 'curve':
       return d0 === undefined ? unknown : [d0 === 0 ? 'standard (logarithmic)' : d0 === 1 ? 'linear' : `invalid ${d0}`];
+    case 'level':
+      return d0 === undefined ? unknown : [`level ${formatLevel(d0)}`];
+    case 'dtr0Scaled':
+      return d0 === undefined ? unknown : [d0 === 0 && def.at0 ? def.at0 : `${d0 * (def.scale ?? 1)} ${def.unit ?? ''}`.trim()];
+    case 'testTiming':
+      return d0 === undefined ? unknown : [TEST_TIMING[d0] ?? `invalid selector ${d0}`];
+    case 'dtrFunction':
+      return d0 === undefined ? unknown : [d0 === 0 ? 'restore factory default settings' : `function ${d0}`];
     case 'fast':
       return d0 === undefined ? unknown : [d0 === 0 ? 'off' : `${d0 * 25} ms`];
     default:

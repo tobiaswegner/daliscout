@@ -6,7 +6,11 @@ export type AnswerKind =
   /** Named bits from the command's `bits` list (device-type tables). */
   | 'bits'
   /** Fast fade time in 25 ms steps (DT6). */
-  | 'fast-fade';
+  | 'fast-fade'
+  /** Value × `scale` `unit`; 255 shown as `at255` (DT1 times). */
+  | 'scaled'
+  /** Battery charge 0..254, 255 = unknown (DT1). */
+  | 'battery';
 
 export interface CommandDef {
   code: number;
