@@ -81,6 +81,60 @@ export interface Dt8State {
   tcOutOfRange: boolean;
 }
 
+// ---- DT1 (IEC 62386-202 emergency lighting) ----------------------------------------------
+
+/** QUERY EMERGENCY MODE: exactly one of these. */
+export type Dt1Mode = 'rest' | 'normal' | 'emergency' | 'extended' | 'function' | 'duration';
+
+export interface Dt1State {
+  /** Inputs from the UI: mains supply lost (gear runs on battery) / battery does not hold a charge. */
+  mainsFailure: boolean;
+  batteryFailure: boolean;
+  /** mainsFailure at the previous step, to detect transitions. */
+  lastMains: boolean;
+  mode: Dt1Mode;
+  /** REST received in emergency mode (or mains lost while inhibited): lamp off on battery. */
+  rest: boolean;
+  /** Simulation time until which INHIBIT holds (0 = not inhibited). */
+  inhibitUntilUs: number;
+  /** Simulation time until which the gear stays in extended emergency mode after mains returned. */
+  prolongUntilUs: number;
+  test: 'function' | 'duration' | null;
+  testStartUs: number;
+  functionPending: boolean;
+  durationPending: boolean;
+  functionPendingSinceUs: number;
+  durationPendingSinceUs: number;
+  functionDone: boolean;
+  durationDone: boolean;
+  /** Failure status bits from test results (1, 4, 5, 6, 7); bits 2 and 3 are live. */
+  failed: number;
+  /** Battery charge 0..254 (fractional while charging/discharging). */
+  battery: number;
+  /** Last duration test result in 2 min units. */
+  durationResult: number;
+  lampEmergencyS: number;
+  lampTotalS: number;
+  emergencyLevel: number;
+  emergencyMinLevel: number;
+  emergencyMaxLevel: number;
+  /** Test delay time in quarter hours (16 bit). */
+  testDelay: number;
+  /** Days, 0 = no automatic function test. */
+  functionTestInterval: number;
+  /** Weeks, 0 = no automatic duration test. */
+  durationTestInterval: number;
+  /** Days, 0 = 15 min. */
+  testExecutionTimeout: number;
+  /** 30 s units. */
+  prolongTime: number;
+  /** Simulation time of the next automatic test (0 = none scheduled yet). */
+  nextFunctionUs: number;
+  nextDurationUs: number;
+  /** Simulation time of the last step. */
+  lastUs: number;
+}
+
 // ---- DT6 (IEC 62386-207 LED modules) ------------------------------------------------------
 
 export interface Dt6State {
@@ -114,7 +168,7 @@ export interface GearState {
   searchAddress: number;
   /** Bit n set = member of group n. */
   groups: number;
-  /** Device types this gear implements (0 = fluorescent, 6 = LED, 8 = colour, ...). */
+  /** Device types this gear implements (0 = fluorescent, 1 = emergency, 6 = LED, 8 = colour, ...). */
   deviceTypes: number[];
   /** Index into deviceTypes for QUERY NEXT DEVICE TYPE. */
   nextDeviceTypeIndex: number;
@@ -164,8 +218,10 @@ export interface GearState {
 
   /** Present on gear with device type 8. */
   dt8?: Dt8State;
-  /** Present on gear with device type 0. */
+  /** Present on gear with device type 6. */
   dt6?: Dt6State;
+  /** Present on gear with device type 1. */
+  dt1?: Dt1State;
 }
 
 export interface GearConfig {

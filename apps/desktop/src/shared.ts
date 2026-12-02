@@ -23,8 +23,8 @@ export interface DaliApi {
   importSimState(): Promise<SimCommandResult>;
 }
 
-/** What kind of gear to add: plain, DT0 fluorescent, DT6 LED, or a DT8 colour preset. */
-export type GearType = 'plain' | 'dt0' | 'dt6' | 'rgb' | 'rgbw' | 'rgb-ct' | 'tc' | 'xy';
+/** What kind of gear to add: plain, DT0 fluorescent, DT1 emergency, DT6 LED, or a DT8 colour preset. */
+export type GearType = 'plain' | 'dt0' | 'dt1' | 'dt6' | 'rgb' | 'rgbw' | 'rgb-ct' | 'tc' | 'xy';
 
 export interface SavedStateInfo { name: string; savedAt: string; gears: number }
 
@@ -65,6 +65,8 @@ export type SimCommand =
   | { type: 'rename'; id: number; name: string }
   | { type: 'setLevel'; id: number; level: number }
   | { type: 'fault'; id: number; patch: Partial<GearFaults> }
+  /** DT1 emergency gear: mains supply and battery condition. */
+  | { type: 'emergency'; id: number; patch: { mainsFailure?: boolean; batteryFailure?: boolean } }
   | { type: 'powerCycle'; id: number }
   | { type: 'speed'; value: number }
   | { type: 'pause'; value: boolean }

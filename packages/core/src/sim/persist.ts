@@ -77,6 +77,10 @@ export function validateGearState(raw: unknown, id: number): GearState {
   if (s.enableDeviceType !== null && !isInt(s.enableDeviceType, 0, 255)) throw new Error(`${where}.enableDeviceType: invalid`);
   if (s.scenes.length !== 16) throw new Error(`${where}.scenes: 16 entries expected`);
   if (s.fade !== null) conforms(FADE, s.fade, `${where}.fade`);
+  if (s.dt1) {
+    if (s.dt1.test !== null && s.dt1.test !== 'function' && s.dt1.test !== 'duration') throw new Error(`${where}.dt1.test: invalid`);
+    if (!['rest', 'normal', 'emergency', 'extended', 'function', 'duration'].includes(s.dt1.mode)) throw new Error(`${where}.dt1.mode: invalid`);
+  }
   if (s.dt8) {
     if (s.dt8.sceneColours.length !== 16) throw new Error(`${where}.dt8.sceneColours: 16 entries expected`);
     if (s.dt8.fade !== null) conforms({ from: tmpl.dt8!.actual, to: tmpl.dt8!.actual, startUs: 0, durationUs: 0 }, s.dt8.fade, `${where}.dt8.fade`);
@@ -119,4 +123,9 @@ export function rebaseGearTimes(s: GearState, delta: number): void {
   if (s.fade) s.fade.startUs += delta;
   if (s.dt6?.referenceUntilUs) s.dt6.referenceUntilUs += delta;
   if (s.dt8?.fade) s.dt8.fade.startUs += delta;
+  const d = s.dt1;
+  if (d) {
+    for (const k of ['inhibitUntilUs', 'prolongUntilUs', 'testStartUs', 'functionPendingSinceUs',
+      'durationPendingSinceUs', 'nextFunctionUs', 'nextDurationUs', 'lastUs'] as const) if (d[k]) d[k] += delta;
+  }
 }

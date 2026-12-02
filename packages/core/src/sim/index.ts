@@ -8,5 +8,9 @@ export * from './color.js';
 export * from './ext.js';
 export { DT8_PRESETS, createDt8State, renderColour, resolveDt8Config } from './dt8.js';
 export { createDt6State } from './dt6.js';
+export {
+  DT1_CHARGE_US, DT1_FEATURES, DT1_FUNCTION_TEST_US, DT1_RATED_US, createDt1State, dt1BatteryByte, dt1EmergencyLit,
+  dt1FailureByte, dt1ModeByte, dt1QuarterHoursUntil, dt1StatusByte
+} from './dt1.js';
 export * from './visual.js';
 export * from './persist.js';

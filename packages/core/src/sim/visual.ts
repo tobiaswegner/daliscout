@@ -1,10 +1,13 @@
 import { levelToPercent } from '../level.js';
 import { renderColour } from './dt8.js';
+import { dt1EmergencyLit } from './dt1.js';
 import type { GearState } from './types.js';
 import type { Rgb } from './color.js';
 
 /** Perceived light output 0..1: lamp failure = 0, DT6 linear dimming curve = level/254, else the log curve. */
 export function gearBrightness(s: GearState): number {
+  // DT1 on battery (emergency, prolong, tests) lights at the emergency level, in rest not at all
+  if (s.dt1 && s.dt1.mode !== 'normal') return dt1EmergencyLit(s) ? levelToPercent(s.dt1.emergencyLevel) / 100 : 0;
   if (s.faults.lampFailure || s.actualLevel <= 0) return 0;
   if (s.dt6?.dimmingCurve === 1) return s.actualLevel / 254;
   return levelToPercent(s.actualLevel) / 100;

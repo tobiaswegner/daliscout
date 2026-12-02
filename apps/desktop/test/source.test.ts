@@ -162,9 +162,15 @@ describe('SourceManager simulator', () => {
     await mgr.simCommand({ type: 'add', count: 1, addressed: true, gearType: 'dt6' });
     await mgr.simCommand({ type: 'add', count: 1, addressed: true, gearType: 'tc' });
     await mgr.simCommand({ type: 'add', count: 1, addressed: true, gearType: 'dt0' });
+    await mgr.simCommand({ type: 'add', count: 1, addressed: true, gearType: 'dt1' });
     await wait(80);
     const g = simStates().at(-1)!.gears;
-    expect(g.map((x) => x.state.deviceTypes)).toEqual([[8], [6], [8], [0]]);
+    expect(g.map((x) => x.state.deviceTypes)).toEqual([[8], [6], [8], [0], [1]]);
+    expect(g[4]!.state.dt1!.mode).toBe('normal');
+    expect(await mgr.simCommand({ type: 'emergency', id: g[4]!.id, patch: { mainsFailure: true } })).toMatchObject({ ok: true });
+    await wait(80);
+    expect(simStates().at(-1)!.gears[4]!.state.dt1!.mode).toBe('emergency');
+    expect(await mgr.simCommand({ type: 'emergency', id: g[0]!.id, patch: { mainsFailure: true } })).toMatchObject({ ok: false });
     expect(g[0]!.state.dt8!.cfg.primaries).toBe(4);
     expect(g[1]!.state.dt6).toBeDefined();
     expect(g[2]!.state.dt8!.cfg.xy).toBe(false);

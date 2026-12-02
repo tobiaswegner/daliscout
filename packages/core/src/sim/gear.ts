@@ -2,9 +2,10 @@ import { lookupCommand, lookupSpecial } from '../commands.js';
 import { fadeDurationUs, fadeRateStepsPerSecond } from './fade.js';
 import type { ExtContext, GearExtension } from './ext.js';
 import { dt0 } from './dt0.js';
+import { dt1, createDt1State } from './dt1.js';
 import { dt6, createDt6State } from './dt6.js';
 import { dt8, createDt8State } from './dt8.js';
-import { NO_VALUE, YES, type GearConfig, type GearState, type Times } from './types.js';
+import { NO_VALUE, YES, type Dt1State, type GearConfig, type GearState, type Times } from './types.js';
 
 const TWICE_WINDOW_US = 100_000;
 const INIT_TIMEOUT_US = 15 * 60 * 1_000_000;
@@ -68,6 +69,7 @@ export function createGearState(id: number, cfg: GearConfig = {}): GearState {
   if (cfg.colour && !s.deviceTypes.includes(8)) s.deviceTypes.push(8);
   if (s.deviceTypes.includes(8)) s.dt8 = createDt8State(cfg.colour);
   if (s.deviceTypes.includes(6)) s.dt6 = createDt6State();
+  if (s.deviceTypes.includes(1)) s.dt1 = createDt1State(s.physicalMin);
   return s;
 }
 
@@ -86,7 +88,7 @@ export class Gear {
 
   constructor(readonly id: number, cfg: GearConfig = {}, private readonly rng: Rng = Math.random) {
     this.s = createGearState(id, cfg);
-    this.exts = [dt0, dt6, dt8].filter((e) => this.s.deviceTypes.includes(e.deviceType));
+    this.exts = [dt0, dt1, dt6, dt8].filter((e) => this.s.deviceTypes.includes(e.deviceType));
   }
 
   snapshot(): GearState {
@@ -152,6 +154,13 @@ export class Gear {
 
   setFault(patch: Partial<GearState['faults']>): void {
     Object.assign(this.s.faults, patch);
+    this.changed();
+  }
+
+  /** DT1 emergency gear: cut or restore the mains supply, break or repair the battery. */
+  setEmergencyInputs(patch: Partial<Pick<Dt1State, 'mainsFailure' | 'batteryFailure'>>): void {
+    if (!this.s.dt1) throw new Error('Not an emergency gear (DT1)');
+    Object.assign(this.s.dt1, patch);
     this.changed();
   }
 

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import {
-  buildCommand, buildDapc, channelToLevel, colourLabel, extendedFadeUs, fadeRateStepsPerSecond, fadeTimeSeconds,
+  DT1_FEATURES, buildCommand, buildDapc, dt1BatteryByte, dt1FailureByte, dt1QuarterHoursUntil, dt1StatusByte, lookupExtended, channelToLevel, colourLabel, extendedFadeUs, fadeRateStepsPerSecond, fadeTimeSeconds,
   gearBrightness, gearColour, kelvinToXy, levelToPercent, mirekToKelvin, mirekToXy, seqSetRgb, seqSetTc, seqSetXy,
   toHex, xyToRgb, type GearState, type Row, type SeqFrame, type TargetSpec
 } from '@dali-scout/core';
@@ -23,7 +23,7 @@ interface Props {
 
 const SPEEDS = [0.1, 0.25, 0.5, 1, 2, 5, 10];
 const GEAR_TYPES: [GearType, string][] = [
-  ['plain', 'Plain gear'], ['dt0', 'DT0 fluorescent'], ['dt6', 'DT6 LED'], ['rgb', 'DT8 RGB'], ['rgbw', 'DT8 RGBW'],
+  ['plain', 'Plain gear'], ['dt0', 'DT0 fluorescent'], ['dt1', 'DT1 emergency'], ['dt6', 'DT6 LED'], ['rgb', 'DT8 RGB'], ['rgbw', 'DT8 RGBW'],
   ['rgb-ct', 'DT8 RGB+CT'], ['tc', 'DT8 CT only'], ['xy', 'DT8 xy only']
 ];
 
@@ -311,6 +311,7 @@ function Detail({ g, run, onGone }: { g: SimGearView; run: (c: SimCommand) => Pr
 
       {s.dt8 && <ColourPanel g={g} />}
       {s.dt6 && <Dt6Panel s={s} />}
+      {s.dt1 && <Dt1Panel g={g} run={run} />}
 
       <fieldset>
         <legend>Fault injection</legend>
@@ -447,6 +448,51 @@ export function ColourPanel({ g }: { g: SimGearView }) {
           ))}
       </div>
       <div className="muted">Tc limits {d.coolestMirek ? `${d.coolestMirek}–${d.warmestMirek} mirek (${Math.round(mirekToKelvin(d.warmestMirek))}–${Math.round(mirekToKelvin(d.coolestMirek))} K)` : 'n/a'}</div>
+    </fieldset>
+  );
+}
+
+const DT1_MODE_TEXT = {
+  normal: 'normal (mains)', emergency: 'emergency (on battery)', extended: 'extended emergency (prolong)',
+  rest: 'rest (lamp off on battery)', function: 'function test running', duration: 'duration test running'
+} as const;
+
+/** Names of the set bits, from the DT1 command table. */
+function dt1Bits(op: number, b: number): string {
+  const names = lookupExtended(1, op)?.bits ?? [];
+  return names.filter((_, i) => b & (1 << i)).join(', ') || 'none';
+}
+
+const hm = (s: number) => `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`;
+
+export function Dt1Panel({ g, run }: { g: SimGearView; run: (c: SimCommand) => Promise<void> }) {
+  const s = g.state;
+  const d = s.dt1!;
+  const battery = dt1BatteryByte(d);
+  const nextQh = (us: number) => {
+    const q = dt1QuarterHoursUntil(us, d.lastUs);
+    return us ? `in ${q >= 96 ? `${(q / 96).toFixed(1)} days` : `${q * 15} min`}` : 'off';
+  };
+  return (
+    <fieldset>
+      <legend>DT1 emergency</legend>
+      <label className="inline"><input type="checkbox" checked={d.mainsFailure}
+        onChange={(e) => run({ type: 'emergency', id: g.id, patch: { mainsFailure: e.target.checked } })} /> Mains failure</label>
+      <label className="inline"><input type="checkbox" checked={d.batteryFailure}
+        onChange={(e) => run({ type: 'emergency', id: g.id, patch: { batteryFailure: e.target.checked } })} /> Battery failure</label>
+      <table className="regs"><tbody>
+        <tr><th>Mode</th><td>{DT1_MODE_TEXT[d.mode]}</td></tr>
+        <tr><th>Battery</th><td>{Math.round((battery / 254) * 100)} %{d.battery >= 254 ? ' (full)' : ''}</td></tr>
+        <tr><th>Status</th><td>{dt1Bits(0xfd, dt1StatusByte(s))}</td></tr>
+        <tr><th>Failures</th><td>{dt1Bits(0xfc, dt1FailureByte(s))}</td></tr>
+        <tr><th>Emergency level</th><td>{d.emergencyLevel} (min {d.emergencyMinLevel}, max {d.emergencyMaxLevel})</td></tr>
+        <tr><th>Last duration test</th><td>{d.durationDone || d.durationResult ? `${d.durationResult * 2} min` : '—'}</td></tr>
+        <tr><th>Next function test</th><td>{nextQh(d.nextFunctionUs)} (every {d.functionTestInterval || '—'} days)</td></tr>
+        <tr><th>Next duration test</th><td>{nextQh(d.nextDurationUs)} (every {d.durationTestInterval || '—'} weeks)</td></tr>
+        <tr><th>Prolong / timeout</th><td>{d.prolongTime * 30} s / {d.testExecutionTimeout ? `${d.testExecutionTimeout} days` : '15 min'}</td></tr>
+        <tr><th>Lamp time</th><td>emergency {hm(d.lampEmergencyS)}, total {hm(d.lampTotalS)}</td></tr>
+        <tr><th>Features</th><td>{dt1Bits(0xfb, DT1_FEATURES)}</td></tr>
+      </tbody></table>
     </fieldset>
   );
 }

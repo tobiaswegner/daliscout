@@ -201,7 +201,7 @@ export class SimHost {
         const n = Math.max(1, Math.min(65, Math.floor(cmd.count)));
         if (sim.gears.length + n > sim.maxGears) throw new Error(`At most ${sim.maxGears} gears fit (have ${sim.gears.length})`);
         const gt = cmd.gearType ?? 'plain';
-        const cfg: GearConfig = gt === 'plain' ? {} : gt === 'dt0' ? { deviceTypes: [0] } : gt === 'dt6' ? { deviceTypes: [6] } : { colour: gt };
+        const cfg: GearConfig = gt === 'plain' ? {} : gt === 'dt0' ? { deviceTypes: [0] } : gt === 'dt1' ? { deviceTypes: [1] } : gt === 'dt6' ? { deviceTypes: [6] } : { colour: gt };
         if (cmd.addressed) {
           // lowest free short addresses; the rest stay unaddressed
           const used = new Set(sim.gears.map((g) => g.s.shortAddress));
@@ -238,6 +238,7 @@ export class SimHost {
       case 'rename': gear(cmd.id).s.name = cmd.name.slice(0, 40); gear(cmd.id).onChange?.(); return undefined;
       case 'setLevel': gear(cmd.id).forceLevel(cmd.level); return undefined;
       case 'fault': gear(cmd.id).setFault(cmd.patch); return undefined;
+      case 'emergency': gear(cmd.id).setEmergencyInputs(cmd.patch); return undefined;
       case 'powerCycle': gear(cmd.id).powerCycle(); return undefined;
       case 'speed': this.clock.setSpeed(cmd.value); this.forceEmit = true; return undefined;
       case 'pause': if (cmd.value) this.clock.pause(); else this.clock.resume(); this.forceEmit = true; return undefined;

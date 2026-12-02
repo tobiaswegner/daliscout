@@ -64,6 +64,17 @@ describe('Simulator view', () => {
     const unaddressed = renderToString(<ColourPanel g={{ id: 8, state: new Simulation().addGear({ colour: 'rgb' }).s }} />);
     expect(unaddressed).toContain('Commission this gear');
   });
+  it('renders the DT1 emergency panel', async () => {
+    const sim = new Simulation();
+    const g = sim.addGear({ deviceTypes: [1], shortAddress: 3 });
+    g.setEmergencyInputs({ mainsFailure: true });
+    sim.advance(1_000_000);
+    const { Dt1Panel } = await import('../src/renderer/src/Simulator');
+    const html = renderToString(<Dt1Panel g={{ id: g.id, state: g.snapshot() }} run={async () => {}} />);
+    expect(html).toContain('emergency (on battery)');
+    expect(html).toContain('Mains failure');
+    expect(html).toContain('maintained');
+  });
   it('shows a start button while the virtual bus is not running', () => {
     const html = renderToString(<Simulator sim={{ ...simState(), active: false }} run={noop} active={false} canSend={false} total={0} rowAt={() => undefined} version={0} />);
     expect(html).toContain('Start virtual bus');
