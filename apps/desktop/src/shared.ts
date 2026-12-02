@@ -23,8 +23,8 @@ export interface DaliApi {
   importSimState(): Promise<SimCommandResult>;
 }
 
-/** What kind of gear to add: plain, DT0 lamp, or a DT8 colour preset. */
-export type GearType = 'plain' | 'dt0' | 'rgb' | 'rgbw' | 'rgb-ct' | 'tc' | 'xy';
+/** What kind of gear to add: plain, DT6 lamp, or a DT8 colour preset. */
+export type GearType = 'plain' | 'dt6' | 'rgb' | 'rgbw' | 'rgb-ct' | 'tc' | 'xy';
 
 export interface SavedStateInfo { name: string; savedAt: string; gears: number }
 

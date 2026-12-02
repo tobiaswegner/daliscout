@@ -47,11 +47,23 @@ function conforms(t: unknown, v: unknown, path: string): void {
 
 const FADE = { startLevel: 0, targetLevel: 0, startUs: 0, durationUs: 0 };
 
+/**
+ * Earlier versions called the LED gear "DT0" (device type 0, state key `dt0`). Its commands are those
+ * of DT6 (IEC 62386-207), so such saved gear is loaded as DT6.
+ */
+function migrateDt0(raw: Record<string, unknown>): void {
+  if (!isObj(raw['dt0']) || 'dt6' in raw) return;
+  raw['dt6'] = raw['dt0'];
+  delete raw['dt0'];
+  raw['deviceTypes'] = (raw['deviceTypes'] as number[]).map((d) => (d === 0 ? 6 : d));
+}
+
 /** Check one gear state from untrusted input and return a deep copy of it. */
 export function validateGearState(raw: unknown, id: number): GearState {
   const where = `gear ${id}`;
   if (!isObj(raw)) throw new Error(`${where}: object expected`);
   if (!Array.isArray(raw['deviceTypes']) || !raw['deviceTypes'].every((d) => isInt(d, 0, 255))) throw new Error(`${where}.deviceTypes: list of device types expected`);
+  migrateDt0(raw);
   const dt8 = isObj(raw['dt8']) ? raw['dt8'] : undefined;
   let tmpl: GearState;
   try {
@@ -107,6 +119,6 @@ export function rebaseGearTimes(s: GearState, delta: number): void {
   if (s.initDeadlineUs) s.initDeadlineUs += delta;
   if (s.identifyUntilUs) s.identifyUntilUs += delta;
   if (s.fade) s.fade.startUs += delta;
-  if (s.dt0?.referenceUntilUs) s.dt0.referenceUntilUs += delta;
+  if (s.dt6?.referenceUntilUs) s.dt6.referenceUntilUs += delta;
   if (s.dt8?.fade) s.dt8.fade.startUs += delta;
 }

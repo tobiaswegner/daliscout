@@ -1,5 +1,5 @@
 {
-  "_note": "Application extended commands (0xE0-0xFF after ENABLE DEVICE TYPE). Written from memory of IEC 62386-209 (DT8) and -201 (DT0). MUST be verified against the standards.",
+  "_note": "Application extended commands (0xE0-0xFF after ENABLE DEVICE TYPE). Written from memory of IEC 62386-209 (DT8) and -207 ed.1 (DT6 LED; ed.2 keeps a subset of these opcodes). 0xFF QUERY EXTENDED VERSION NUMBER is decoded for every device type, also those without a table here. MUST be verified against the standards.",
   "8": [
     { "code": 224, "name": "SET TEMPORARY X-COORDINATE", "fmt": "x" },
     { "code": 225, "name": "SET TEMPORARY Y-COORDINATE", "fmt": "y" },
@@ -30,19 +30,37 @@
     { "code": 252, "name": "QUERY ASSIGNED COLOUR", "answer": "byte" },
     { "code": 255, "name": "QUERY EXTENDED VERSION NUMBER", "answer": "byte" }
   ],
-  "0": [
+  "6": [
     { "code": 224, "name": "REFERENCE SYSTEM POWER", "sendTwice": true },
     { "code": 225, "name": "ENABLE CURRENT PROTECTOR", "sendTwice": true },
     { "code": 226, "name": "DISABLE CURRENT PROTECTOR", "sendTwice": true },
     { "code": 227, "name": "SELECT DIMMING CURVE", "sendTwice": true, "fmt": "curve" },
     { "code": 228, "name": "STORE DTR AS FAST FADE TIME", "sendTwice": true, "fmt": "fast" },
-    { "code": 237, "name": "QUERY GEAR TYPE", "answer": "byte" },
+    { "code": 237, "name": "QUERY GEAR TYPE", "answer": "bits",
+      "bits": ["LED power supply integrated", "LED module integrated", "AC supply possible", "DC supply possible"] },
     { "code": 238, "name": "QUERY DIMMING CURVE", "answer": "byte" },
-    { "code": 239, "name": "QUERY POSSIBLE OPERATING MODES", "answer": "byte" },
-    { "code": 240, "name": "QUERY OPERATING MODE", "answer": "byte" },
-    { "code": 241, "name": "QUERY FAST FADE TIME", "answer": "byte" },
-    { "code": 242, "name": "QUERY MIN FAST FADE TIME", "answer": "byte" },
-    { "code": 243, "name": "QUERY EXTENDED VERSION NUMBER", "answer": "byte" },
-    { "code": 244, "name": "QUERY CURRENT PROTECTOR ENABLED", "answer": "yes-no" }
+    { "code": 239, "name": "QUERY POSSIBLE OPERATING MODES", "answer": "bits",
+      "bits": ["PWM", "AM", "output current controlled", "high current pulse"] },
+    { "code": 240, "name": "QUERY FEATURES", "answer": "bits",
+      "bits": ["short circuit detection", "open circuit detection", "load decrease detection", "load increase detection",
+               "current protector", "thermal shutdown", "light level reduction on overtemperature", "physical selection"] },
+    { "code": 241, "name": "QUERY FAILURE STATUS", "answer": "bits",
+      "bits": ["short circuit", "open circuit", "load decrease", "load increase",
+               "current protector active", "thermal shutdown", "thermal overload (level reduced)", "reference measurement failed"] },
+    { "code": 242, "name": "QUERY SHORT CIRCUIT", "answer": "yes-no" },
+    { "code": 243, "name": "QUERY OPEN CIRCUIT", "answer": "yes-no" },
+    { "code": 244, "name": "QUERY LOAD DECREASE", "answer": "yes-no" },
+    { "code": 245, "name": "QUERY LOAD INCREASE", "answer": "yes-no" },
+    { "code": 246, "name": "QUERY CURRENT PROTECTOR ACTIVE", "answer": "yes-no" },
+    { "code": 247, "name": "QUERY THERMAL SHUTDOWN", "answer": "yes-no" },
+    { "code": 248, "name": "QUERY THERMAL OVERLOAD", "answer": "yes-no" },
+    { "code": 249, "name": "QUERY REFERENCE RUNNING", "answer": "yes-no" },
+    { "code": 250, "name": "QUERY REFERENCE MEASUREMENT FAILED", "answer": "yes-no" },
+    { "code": 251, "name": "QUERY CURRENT PROTECTOR ENABLED", "answer": "yes-no" },
+    { "code": 252, "name": "QUERY OPERATING MODE", "answer": "bits",
+      "bits": ["PWM", "AM", "output current controlled", "high current pulse", "non-logarithmic dimming curve"] },
+    { "code": 253, "name": "QUERY FAST FADE TIME", "answer": "fast-fade" },
+    { "code": 254, "name": "QUERY MIN FAST FADE TIME", "answer": "fast-fade" },
+    { "code": 255, "name": "QUERY EXTENDED VERSION NUMBER", "answer": "byte" }
   ]
 }

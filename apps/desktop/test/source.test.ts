@@ -154,18 +154,18 @@ describe('SourceManager simulator', () => {
     await mgr.stop();
   }, 20_000);
 
-  it('adds DT0 and DT8 gear and clones their configuration', async () => {
+  it('adds DT6 and DT8 gear and clones their configuration', async () => {
     const { mgr, simStates } = setup();
     await mgr.startVirtual();
     await mgr.simCommand({ type: 'clear' });
     await mgr.simCommand({ type: 'add', count: 1, addressed: true, gearType: 'rgbw' });
-    await mgr.simCommand({ type: 'add', count: 1, addressed: true, gearType: 'dt0' });
+    await mgr.simCommand({ type: 'add', count: 1, addressed: true, gearType: 'dt6' });
     await mgr.simCommand({ type: 'add', count: 1, addressed: true, gearType: 'tc' });
     await wait(80);
     const g = simStates().at(-1)!.gears;
-    expect(g.map((x) => x.state.deviceTypes)).toEqual([[8], [0], [8]]);
+    expect(g.map((x) => x.state.deviceTypes)).toEqual([[8], [6], [8]]);
     expect(g[0]!.state.dt8!.cfg.primaries).toBe(4);
-    expect(g[1]!.state.dt0).toBeDefined();
+    expect(g[1]!.state.dt6).toBeDefined();
     expect(g[2]!.state.dt8!.cfg.xy).toBe(false);
     await mgr.simCommand({ type: 'clone', id: g[0]!.id });
     await wait(80);
@@ -183,7 +183,7 @@ describe('SourceManager simulator', () => {
     const gs = simStates().at(-1)!.gears;
     expect(gs).toHaveLength(65);
     expect(gs.filter((x) => x.state.dt8)).toHaveLength(45);
-    expect(gs.filter((x) => x.state.dt0)).toHaveLength(10);
+    expect(gs.filter((x) => x.state.dt6)).toHaveLength(10);
     expect(gs.filter((x) => x.state.shortAddress === null)).toHaveLength(1);
     await mgr.stop();
   });

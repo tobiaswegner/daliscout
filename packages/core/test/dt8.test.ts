@@ -82,7 +82,7 @@ describe('DT8 capabilities', () => {
   it('extended commands need ENABLE DEVICE TYPE first and the right type', () => {
     const b = dt8();
     expect(b.tx(0x0b, 0xf9)).toBeUndefined();
-    expect(b.ext(0, 0xf9)).toBeUndefined();
+    expect(b.ext(6, 0xf9)).toBeUndefined();
     expect(b.ext(8, 0xf9)).toBe(0b011_101_11);
     expect(b.tx(0x0b, 0xf9)).toBeUndefined();         // enable was used up
   });
@@ -277,67 +277,78 @@ describe('DT8 scenes, reset, storage', () => {
     expect(queryValue(b, 99)).toBeUndefined();
   });
   it('a gear with two device types answers both extension sets', () => {
-    const b = bench({ deviceTypes: [0, 8], colour: 'tc' });
+    const b = bench({ deviceTypes: [6, 8], colour: 'tc' });
     expect(b.ext(8, 0xf9)).toBe(0b000_010_10);
-    expect(b.ext(0, 0xee)).toBe(0);
+    expect(b.ext(6, 0xee)).toBe(0);
     expect(b.tx(0x0b, 0x99)).toBe(254);
   });
 });
 
-describe('DT0', () => {
-  const dt0 = () => bench({ deviceTypes: [0] });
+describe('DT6', () => {
+  const dt6 = () => bench({ deviceTypes: [6] });
   it('reports its identity and defaults', () => {
-    const b = dt0();
-    expect(b.tx(0x0b, 0x99)).toBe(0);
-    expect(b.ext(0, 0xed)).toBe(0);          // gear type
-    expect(b.ext(0, 0xee)).toBe(0);          // standard dimming curve
-    expect(b.ext(0, 0xf3)).toBe(1);
-    expect(b.ext(0, 0xf2)).toBe(1);
-    expect(b.ext(0, 0xf1)).toBe(0);
+    const b = dt6();
+    expect(b.tx(0x0b, 0x99)).toBe(6);
+    expect(b.ext(6, 0xed)).toBe(0b0101);     // gear type: power supply integrated, AC supply
+    expect(b.ext(6, 0xee)).toBe(0);          // standard dimming curve
+    expect(b.ext(6, 0xff)).toBe(1);          // extended version
+    expect(b.ext(6, 0xfe)).toBe(1);          // min fast fade time
+    expect(b.ext(6, 0xfd)).toBe(0);          // fast fade time
+    expect(b.ext(6, 0xf1)).toBe(0);          // failure status: none
   });
   it('select dimming curve (twice) and fast fade time', () => {
-    const b = dt0();
-    b.tx(0xa3, 1); b.extTwice(0, 0xe3);
-    expect(b.ext(0, 0xee)).toBe(1);
-    b.tx(0xa3, 5); b.extTwice(0, 0xe3);       // invalid: unchanged
-    expect(b.ext(0, 0xee)).toBe(1);
-    b.tx(0xa3, 12); b.extTwice(0, 0xe4);
-    expect(b.ext(0, 0xf1)).toBe(12);
-    b.tx(0xa3, 200); b.extTwice(0, 0xe4);
-    expect(b.ext(0, 0xf1)).toBe(27);          // limited to 27 x 25 ms
+    const b = dt6();
+    b.tx(0xa3, 1); b.extTwice(6, 0xe3);
+    expect(b.ext(6, 0xee)).toBe(1);
+    b.tx(0xa3, 5); b.extTwice(6, 0xe3);       // invalid: unchanged
+    expect(b.ext(6, 0xee)).toBe(1);
+    b.tx(0xa3, 12); b.extTwice(6, 0xe4);
+    expect(b.ext(6, 0xfd)).toBe(12);
+    b.tx(0xa3, 200); b.extTwice(6, 0xe4);
+    expect(b.ext(6, 0xfd)).toBe(27);          // limited to 27 x 25 ms
   });
   it('a single copy of a configuration command does nothing', () => {
-    const b = dt0();
-    b.tx(0xa3, 1); b.ext(0, 0xe3);
-    expect(b.ext(0, 0xee)).toBe(0);
+    const b = dt6();
+    b.tx(0xa3, 1); b.ext(6, 0xe3);
+    expect(b.ext(6, 0xee)).toBe(0);
   });
   it('current protector', () => {
-    const b = dt0();
-    expect(b.ext(0, 0xf4)).toBe(255);
-    b.extTwice(0, 0xe2);
-    expect(b.ext(0, 0xf4)).toBeUndefined();
-    b.extTwice(0, 0xe1);
-    expect(b.ext(0, 0xf4)).toBe(255);
+    const b = dt6();
+    expect(b.ext(6, 0xfb)).toBe(255);
+    b.extTwice(6, 0xe2);
+    expect(b.ext(6, 0xfb)).toBeUndefined();
+    b.extTwice(6, 0xe1);
+    expect(b.ext(6, 0xfb)).toBe(255);
   });
   it('reference system power runs 15 s on the simulation clock', () => {
-    const b = dt0();
-    b.extTwice(0, 0xe0);
-    expect(b.s.dt0!.referenceUntilUs).toBeGreaterThan(0);
-    b.advance(14_000); expect(b.s.dt0!.referencePowerDone).toBe(false);
-    b.advance(2_000); expect(b.s.dt0!.referencePowerDone).toBe(true);
-    expect(b.s.dt0!.referenceUntilUs).toBe(0);
+    const b = dt6();
+    b.extTwice(6, 0xe0);
+    expect(b.s.dt6!.referenceUntilUs).toBeGreaterThan(0);
+    expect(b.ext(6, 0xf9)).toBe(255);        // QUERY REFERENCE RUNNING
+    b.advance(14_000); expect(b.s.dt6!.referencePowerDone).toBe(false);
+    b.advance(2_000); expect(b.s.dt6!.referencePowerDone).toBe(true);
+    expect(b.s.dt6!.referenceUntilUs).toBe(0);
+    expect(b.ext(6, 0xf9)).toBeUndefined();
   });
-  it('operating mode query follows SET OPERATING MODE; RESET restores DT0 defaults', () => {
-    const b = dt0();
-    b.tx(0xa3, 1); b.tx(0x0b, 0x23); b.tx(0x0b, 0x23);
-    expect(b.ext(0, 0xf0)).toBe(1);
-    b.tx(0xa3, 1); b.extTwice(0, 0xe3);
+  it('operating mode shows PWM and the dimming curve; RESET restores DT6 defaults', () => {
+    const b = dt6();
+    expect(b.ext(6, 0xfc)).toBe(0b0000_0001);
+    b.tx(0xa3, 1); b.extTwice(6, 0xe3);
+    expect(b.ext(6, 0xfc)).toBe(0b0001_0001);
     b.tx(0x0b, 0x20); b.tx(0x0b, 0x20);
-    expect(b.ext(0, 0xee)).toBe(0);
-    expect(b.s.operatingMode).toBe(0);
+    expect(b.ext(6, 0xee)).toBe(0);
+    expect(b.ext(6, 0xfc)).toBe(0b0000_0001);
   });
-  it('lamp failure still shows in the standard status for DT0', () => {
-    const b = dt0();
+  it('lamp failure is reported as open circuit', () => {
+    const b = dt6();
+    expect(b.ext(6, 0xf3)).toBeUndefined();
+    b.g.setFault({ lampFailure: true });
+    expect(b.ext(6, 0xf1)).toBe(0b0000_0010);
+    expect(b.ext(6, 0xf3)).toBe(255);
+    expect(b.ext(6, 0xf2)).toBeUndefined();  // short circuit: never
+  });
+  it('lamp failure still shows in the standard status for DT6', () => {
+    const b = dt6();
     b.g.setFault({ lampFailure: true });
     expect(b.tx(0x0b, 0x92)).toBe(255);
   });
@@ -358,11 +369,11 @@ describe('Simulation with colour gear', () => {
   it('snapshots carry the colour state and stay independent', () => {
     const sim = new Simulation();
     sim.addGear({ colour: 'rgbw', shortAddress: 0 });
-    sim.addGear({ deviceTypes: [0], shortAddress: 1 });
+    sim.addGear({ deviceTypes: [6], shortAddress: 1 });
     const snap = sim.snapshot();
     expect(snap[0]!.state.dt8!.cfg.primaries).toBe(4);
     expect(snap[0]!.state.deviceTypes).toEqual([8]);
-    expect(snap[1]!.state.dt0).toBeDefined();
+    expect(snap[1]!.state.dt6).toBeDefined();
     snap[0]!.state.dt8!.actual.x = 1;
     expect(sim.gears[0]!.s.dt8!.actual.x).not.toBe(1);
   });
@@ -370,7 +381,7 @@ describe('Simulation with colour gear', () => {
     const sim = new Simulation();
     for (let i = 0; i < 65; i++) {
       sim.addGear(i % 3 === 0 ? { colour: 'rgb-ct', shortAddress: i < 64 ? i : null }
-        : i % 3 === 1 ? { deviceTypes: [0], shortAddress: i < 64 ? i : null } : { shortAddress: i < 64 ? i : null });
+        : i % 3 === 1 ? { deviceTypes: [6], shortAddress: i < 64 ? i : null } : { shortAddress: i < 64 ? i : null });
     }
     let t = 0;
     const tx = (a: number, d: number) => sim.process(Uint8Array.of(a, d), 16, { busUs: (t += 20_000), simUs: t });
@@ -407,10 +418,10 @@ describe('colour command sequences', () => {
 
 describe('visual helpers', () => {
   it('brightness follows the dimming curve and faults', () => {
-    const lin = bench({ deviceTypes: [0] });
+    const lin = bench({ deviceTypes: [6] });
     lin.g.forceLevel(127);
     const log = gearBrightness(lin.s);
-    lin.tx(0xa3, 1); lin.extTwice(0, 0xe3);
+    lin.tx(0xa3, 1); lin.extTwice(6, 0xe3);
     expect(gearBrightness(lin.s)).toBeCloseTo(0.5, 2);
     expect(log).toBeLessThan(0.05);
     lin.g.setFault({ lampFailure: true });

@@ -12,7 +12,7 @@ export interface ExtContext {
 }
 
 /**
- * A device-type extension (DT0, DT8...). It owns no state: everything lives in the serialisable
+ * A device-type extension (DT6, DT8...). It owns no state: everything lives in the serialisable
  * GearState, so snapshots, UI and tests need no knowledge of the extension objects.
  */
 export interface GearExtension {

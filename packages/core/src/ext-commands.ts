@@ -8,6 +8,8 @@ export interface ExtCommandDef {
   answer?: AnswerKind;
   /** Name of the parameter formatter, see describeExtParams. */
   fmt?: string;
+  /** Bit names (bit 0 first) for answer kind 'bits'. */
+  bits?: string[];
 }
 
 const byType = new Map<number, Map<number, ExtCommandDef>>();
@@ -16,8 +18,11 @@ for (const [k, defs] of Object.entries(table)) {
   byType.set(Number(k), new Map((defs as ExtCommandDef[]).map((d) => [d.code, d])));
 }
 
+/** 0xFF is QUERY EXTENDED VERSION NUMBER for every device type (IEC 62386-2xx). */
+const EXTENDED_VERSION: ExtCommandDef = { code: 0xff, name: 'QUERY EXTENDED VERSION NUMBER', answer: 'byte' };
+
 export function lookupExtended(deviceType: number, op: number): ExtCommandDef | undefined {
-  return byType.get(deviceType)?.get(op);
+  return byType.get(deviceType)?.get(op) ?? (op === 0xff ? EXTENDED_VERSION : undefined);
 }
 
 export function hasExtendedTable(deviceType: number): boolean {
@@ -41,7 +46,7 @@ function selectorName(sel: number): string {
   return `unknown selector ${sel}`;
 }
 
-/** Human-readable parameters of a DT0/DT8 extended command, using the tracked DTR contents. */
+/** Human-readable parameters of a DT6/DT8 extended command, using the tracked DTR contents. */
 export function describeExtParams(def: ExtCommandDef, r: DtrValues): string[] {
   const { dtr0: d0, dtr1: d1, dtr2: d2 } = r;
   const w = d0 !== undefined && d1 !== undefined ? (d1 << 8) | d0 : undefined;
@@ -76,6 +81,13 @@ export function describeExtParams(def: ExtCommandDef, r: DtrValues): string[] {
     default:
       return [];
   }
+}
+
+/** An answer byte as the names of its set bits, e.g. `0x12 (open circuit detection, current protector)`. */
+export function formatBits(b: number, names: readonly string[]): string {
+  const set: string[] = [];
+  for (let i = 0; i < 8; i++) if (b & (1 << i)) set.push(names[i] ?? `bit ${i}`);
+  return `0x${b.toString(16).padStart(2, '0').toUpperCase()} (${set.join(', ') || 'none'})`;
 }
 
 export function formatColourStatus(b: number): string {

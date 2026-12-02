@@ -1,7 +1,7 @@
 import { lookupCommand, lookupSpecial } from '../commands.js';
 import { fadeDurationUs, fadeRateStepsPerSecond } from './fade.js';
 import type { ExtContext, GearExtension } from './ext.js';
-import { dt0, createDt0State } from './dt0.js';
+import { dt6, createDt6State } from './dt6.js';
 import { dt8, createDt8State } from './dt8.js';
 import { NO_VALUE, YES, type GearConfig, type GearState, type Times } from './types.js';
 
@@ -66,7 +66,7 @@ export function createGearState(id: number, cfg: GearConfig = {}): GearState {
   };
   if (cfg.colour && !s.deviceTypes.includes(8)) s.deviceTypes.push(8);
   if (s.deviceTypes.includes(8)) s.dt8 = createDt8State(cfg.colour);
-  if (s.deviceTypes.includes(0)) s.dt0 = createDt0State();
+  if (s.deviceTypes.includes(6)) s.dt6 = createDt6State();
   return s;
 }
 
@@ -85,7 +85,7 @@ export class Gear {
 
   constructor(readonly id: number, cfg: GearConfig = {}, private readonly rng: Rng = Math.random) {
     this.s = createGearState(id, cfg);
-    this.exts = [dt0, dt8].filter((e) => this.s.deviceTypes.includes(e.deviceType));
+    this.exts = [dt6, dt8].filter((e) => this.s.deviceTypes.includes(e.deviceType));
   }
 
   snapshot(): GearState {

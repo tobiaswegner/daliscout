@@ -23,7 +23,7 @@ interface Props {
 
 const SPEEDS = [0.1, 0.25, 0.5, 1, 2, 5, 10];
 const GEAR_TYPES: [GearType, string][] = [
-  ['plain', 'Plain gear'], ['dt0', 'DT0 fluorescent'], ['rgb', 'DT8 RGB'], ['rgbw', 'DT8 RGBW'],
+  ['plain', 'Plain gear'], ['dt6', 'DT6 LED'], ['rgb', 'DT8 RGB'], ['rgbw', 'DT8 RGBW'],
   ['rgb-ct', 'DT8 RGB+CT'], ['tc', 'DT8 CT only'], ['xy', 'DT8 xy only']
 ];
 
@@ -94,7 +94,7 @@ export function Simulator({ sim, run, active, canSend, total, rowAt, version }: 
         </select>
         <label className="inline"><input type="checkbox" checked={addressed} onChange={(e) => setAddressed(e.target.checked)} /> with short addresses</label>
         <button disabled={busy} onClick={() => exec({ type: 'add', count, addressed, gearType })}>Add gears</button>
-        <button disabled={busy} title="20 RGB+CT, 10 RGBW, 10 RGB, 5 CT, 10 DT0, 10 plain"
+        <button disabled={busy} title="20 RGB+CT, 10 RGBW, 10 RGB, 5 CT, 10 DT6, 10 plain"
           onClick={() => { if (sim.gears.length === 0 || confirm('Replace all gears with the 65-gear demo?')) void exec({ type: 'scenario', name: 'mixed65' }); }}>65-gear demo</button>
         <button disabled={busy || sim.gears.length === 0} onClick={() => { if (confirm('Remove all simulated gears?')) void exec({ type: 'clear' }); }}>Remove all</button>
         <span className="sep" />
@@ -310,7 +310,7 @@ function Detail({ g, run, onGone }: { g: SimGearView; run: (c: SimCommand) => Pr
       </div>
 
       {s.dt8 && <ColourPanel g={g} />}
-      {s.dt0 && <Dt0Panel s={s} />}
+      {s.dt6 && <Dt6Panel s={s} />}
 
       <fieldset>
         <legend>Fault injection</legend>
@@ -451,11 +451,11 @@ export function ColourPanel({ g }: { g: SimGearView }) {
   );
 }
 
-export function Dt0Panel({ s }: { s: GearState }) {
-  const d = s.dt0!;
+export function Dt6Panel({ s }: { s: GearState }) {
+  const d = s.dt6!;
   return (
     <fieldset>
-      <legend>DT0 lamp</legend>
+      <legend>DT6 LED</legend>
       <table className="regs"><tbody>
         <tr><th>Dimming curve</th><td>{d.dimmingCurve === 1 ? 'linear' : 'standard (logarithmic)'}</td></tr>
         <tr><th>Current protector</th><td>{d.currentProtector ? 'enabled' : 'disabled'}</td></tr>

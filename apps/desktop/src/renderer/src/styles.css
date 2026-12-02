@@ -122,7 +122,7 @@ body { background: var(--bg); color: var(--fg); font: 13px system-ui, sans-serif
 .pad { padding: 20px; } .busy { color: var(--accent); }
 .pane { flex: 1; flex-direction: column; min-height: 0; }
 
-/* ---- DT8 / DT0 (milestone 4) ---- */
+/* ---- DT8 / DT6 (milestone 4) ---- */
 .t-colour { font-size: 11px; color: var(--muted); }
 .badge.ct { background: var(--query); }
 .detail-sim fieldset.colour { display: grid; gap: 6px; }

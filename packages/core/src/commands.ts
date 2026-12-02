@@ -2,7 +2,11 @@ import table from '../data/commands-102.json';
 
 export type AnswerKind =
   | 'yes-no' | 'byte' | 'level' | 'status' | 'device-type' | 'fade' | 'bitmask' | 'short-address'
-  | 'colour-status' | 'colour-features';
+  | 'colour-status' | 'colour-features'
+  /** Named bits from the command's `bits` list (device-type tables). */
+  | 'bits'
+  /** Fast fade time in 25 ms steps (DT6). */
+  | 'fast-fade';
 
 export interface CommandDef {
   code: number;

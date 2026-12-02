@@ -46,13 +46,13 @@ describe('Simulator view', () => {
     expect(html).toContain('Commission unaddressed (1)');
     expect(html).toContain('↗');                       // gear 0 is fading up
   });
-  it('renders the DT8 colour panel and the DT0 panel for the selected gear', async () => {
+  it('renders the DT8 colour panel and the DT6 panel for the selected gear', async () => {
     const sim = new Simulation();
     sim.addGear({ colour: 'rgb-ct', shortAddress: 0 });
-    sim.addGear({ deviceTypes: [0], shortAddress: 1 });
+    sim.addGear({ deviceTypes: [6], shortAddress: 1 });
     const st: SimState = { active: true, gears: sim.snapshot(), maxGears: 65, speed: 1, paused: false };
     // selection is internal state; render the detail panels through the exported components
-    const { ColourPanel, Dt0Panel } = await import('../src/renderer/src/Simulator');
+    const { ColourPanel, Dt6Panel } = await import('../src/renderer/src/Simulator');
     const colour = renderToString(<ColourPanel g={st.gears[0]!} />);
     expect(colour).toContain('DT8 RGB+CT');
     expect(colour).toContain('<svg');                  // CIE diagram
@@ -60,7 +60,7 @@ describe('Simulator view', () => {
     expect(colour).toContain('153–370 mirek');
     const tc = renderToString(<ColourPanel g={{ id: 9, state: new Simulation().addGear({ colour: 'tc', shortAddress: 2 }).s }} />);
     expect(tc).not.toContain('<svg');                   // no xy: no diagram
-    expect(renderToString(<Dt0Panel s={st.gears[1]!.state} />)).toContain('standard (logarithmic)');
+    expect(renderToString(<Dt6Panel s={st.gears[1]!.state} />)).toContain('standard (logarithmic)');
     const unaddressed = renderToString(<ColourPanel g={{ id: 8, state: new Simulation().addGear({ colour: 'rgb' }).s }} />);
     expect(unaddressed).toContain('Commission this gear');
   });

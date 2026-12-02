@@ -81,9 +81,9 @@ export interface Dt8State {
   tcOutOfRange: boolean;
 }
 
-// ---- DT0 (IEC 62386-201 fluorescent lamp) -------------------------------------------------
+// ---- DT6 (IEC 62386-207 LED modules) ------------------------------------------------------
 
-export interface Dt0State {
+export interface Dt6State {
   /** 0 = standard (logarithmic) dimming curve, 1 = linear. */
   dimmingCurve: 0 | 1;
   currentProtector: boolean;
@@ -114,7 +114,7 @@ export interface GearState {
   searchAddress: number;
   /** Bit n set = member of group n. */
   groups: number;
-  /** Device types this gear implements (0 = fluorescent, 8 = colour, ...). */
+  /** Device types this gear implements (6 = LED, 8 = colour, ...). */
   deviceTypes: number[];
   /** Index into deviceTypes for QUERY NEXT DEVICE TYPE. */
   nextDeviceTypeIndex: number;
@@ -165,7 +165,7 @@ export interface GearState {
   /** Present on gear with device type 8. */
   dt8?: Dt8State;
   /** Present on gear with device type 0. */
-  dt0?: Dt0State;
+  dt6?: Dt6State;
 }
 
 export interface GearConfig {

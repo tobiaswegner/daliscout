@@ -56,16 +56,39 @@ describe('DT8 extended decoding', () => {
   });
 });
 
-describe('DT0 extended decoding', () => {
-  it('names DT0 commands', () => {
-    const r = run(['A3 01', 'C1 00', '0B E3', 'C1 00', '0B EE', '01']);
-    expect(r[2]!.command).toBe('DT0 SELECT DIMMING CURVE');
+describe('DT6 extended decoding', () => {
+  it('names DT6 commands', () => {
+    const r = run(['A3 01', 'C1 06', '0B E3', 'C1 06', '0B EE', '01']);
+    expect(r[2]!.command).toBe('DT6 SELECT DIMMING CURVE');
     expect(r[2]!.params).toEqual(['linear']);
     expect(r[2]!.sendTwice).toBe(true);
-    expect(r[4]!.command).toBe('DT0 QUERY DIMMING CURVE');
+    expect(r[4]!.command).toBe('DT6 QUERY DIMMING CURVE');
   });
   it('fast fade time in milliseconds', () => {
-    const r = run(['A3 0C', 'C1 00', '0B E4']);
+    const r = run(['A3 0C', 'C1 06', '0B E4']);
     expect(r[2]!.params).toEqual(['300 ms']);
+  });
+});
+
+describe('DT6 answers and QUERY EXTENDED VERSION NUMBER', () => {
+  it('names the set bits of failure status and operating mode', () => {
+    const r = run(['C1 06', '0B F1', '02', 'C1 06', '0B FC', '11', 'C1 06', '0B FD', '0C']);
+    expect(r[1]!.command).toBe('DT6 QUERY FAILURE STATUS');
+    expect(r[2]!.summary).toContain('open circuit');
+    expect(r[4]!.command).toBe('DT6 QUERY OPERATING MODE');
+    expect(r[5]!.summary).toContain('PWM, non-logarithmic dimming curve');
+    expect(r[8]!.summary).toContain('300 ms');
+  });
+  it('0xFF is QUERY EXTENDED VERSION NUMBER for any device type', () => {
+    for (const dt of [0, 1, 6, 7, 8, 50]) {
+      const r = run([`C1 ${dt.toString(16).padStart(2, '0')}`, 'FF FF', '01']);
+      expect(r[1]!.command).toMatch(/ QUERY EXTENDED VERSION NUMBER$/);
+      expect(r[1]!.expectsAnswer).toBe(true);
+      expect(r[2]!.answerTo).toBe(1);
+    }
+  });
+  it('device types without a table still show other opcodes generically', () => {
+    const r = run(['C1 01', 'FF E0']);
+    expect(r[1]!.command).toBe('DT1 EXTENDED COMMAND');
   });
 });

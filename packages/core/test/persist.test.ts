@@ -9,7 +9,7 @@ const send = (sim: Simulation, hex: string, busUs: number, simUs: number) => {
 const build = () => {
   const sim = new Simulation({ rng: () => 0.5 });
   sim.addGear({ shortAddress: 0 });
-  sim.addGear({ shortAddress: 1, deviceTypes: [0] });
+  sim.addGear({ shortAddress: 1, deviceTypes: [6] });
   sim.addGear({ shortAddress: 2, colour: 'rgb-ct' });
   sim.addGear({});                                   // unaddressed
   return sim;
@@ -27,7 +27,7 @@ describe('simulator state save / restore', () => {
     b.importState(parseSimState(text), 5_000_000);
     expect(b.snapshot()).toEqual(a.snapshot());
     expect(b.gear(2)!.s.dt8).toBeDefined();
-    expect(b.gear(1)!.s.dt0).toBeDefined();
+    expect(b.gear(1)!.s.dt6).toBeDefined();
   });
 
   it('keeps behaving like the original after the restore (answers, ids, new gears)', () => {
@@ -89,5 +89,18 @@ describe('simulator state save / restore', () => {
     const f4 = JSON.parse(JSON.stringify(sim.exportState(0)));
     f4.gears[1].id = f4.gears[0].id;
     expect(() => parseSimState(JSON.stringify(f4))).toThrow(/duplicate/);
+  });
+});
+
+describe('state files from before the DT6 rename', () => {
+  it('loads gear saved as "DT0" (device type 0, key dt0) as DT6', () => {
+    const a = build();
+    const file = a.exportState(0) as unknown as { gears: { state: Record<string, unknown> }[] };
+    const st = file.gears[1]!.state;
+    st['dt0'] = st['dt6']; delete st['dt6']; st['deviceTypes'] = [0];
+    const parsed = parseSimState(JSON.stringify(file));
+    expect(parsed.gears[1]!.state.deviceTypes).toEqual([6]);
+    expect(parsed.gears[1]!.state.dt6).toBeDefined();
+    expect('dt0' in parsed.gears[1]!.state).toBe(false);
   });
 });
