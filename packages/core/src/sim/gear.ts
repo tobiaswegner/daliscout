@@ -2,6 +2,11 @@ import { lookupCommand, lookupSpecial } from '../commands.js';
 import { fadeDurationUs, fadeRateStepsPerSecond } from './fade.js';
 import type { ExtContext, GearExtension } from './ext.js';
 import { dt0 } from './dt0.js';
+import { dt2 } from './dt2.js';
+import { dt3, createDt3State } from './dt3.js';
+import { dt4, createDt4State } from './dt4.js';
+import { dt5, createDt5State } from './dt5.js';
+import { dt7, createDt7State } from './dt7.js';
 import { dt1, createDt1State } from './dt1.js';
 import { dt6, createDt6State } from './dt6.js';
 import { dt8, createDt8State } from './dt8.js';
@@ -68,7 +73,11 @@ export function createGearState(id: number, cfg: GearConfig = {}): GearState {
   };
   if (cfg.colour && !s.deviceTypes.includes(8)) s.deviceTypes.push(8);
   if (s.deviceTypes.includes(8)) s.dt8 = createDt8State(cfg.colour);
-  if (s.deviceTypes.includes(6)) s.dt6 = createDt6State();
+  if (s.deviceTypes.includes(6)) s.dt6 = createDt6State(cfg.dt6Edition ?? 2);
+  if (s.deviceTypes.includes(3)) s.dt3 = createDt3State();
+  if (s.deviceTypes.includes(4)) s.dt4 = createDt4State();
+  if (s.deviceTypes.includes(5)) s.dt5 = createDt5State();
+  if (s.deviceTypes.includes(7)) s.dt7 = createDt7State();
   if (s.deviceTypes.includes(1)) s.dt1 = createDt1State(s.physicalMin);
   return s;
 }
@@ -88,7 +97,7 @@ export class Gear {
 
   constructor(readonly id: number, cfg: GearConfig = {}, private readonly rng: Rng = Math.random) {
     this.s = createGearState(id, cfg);
-    this.exts = [dt0, dt1, dt6, dt8].filter((e) => this.s.deviceTypes.includes(e.deviceType));
+    this.exts = [dt0, dt1, dt2, dt3, dt4, dt5, dt6, dt7, dt8].filter((e) => this.s.deviceTypes.includes(e.deviceType));
   }
 
   snapshot(): GearState {
@@ -375,7 +384,7 @@ export class Gear {
       case op === 0x9d: return s.dtr2;
       case op === 0x9e: return s.operatingMode;
       case op === 0x9f: return NO_VALUE; // light source type: none declared
-      case op === 0xa0: return s.actualLevel;
+      case op === 0xa0: return this.exts.reduce<number | undefined>((v, e) => v ?? e.actualLevel?.(s), undefined) ?? s.actualLevel;
       case op === 0xa1: return s.maxLevel;
       case op === 0xa2: return s.minLevel;
       case op === 0xa3: return s.powerOnLevel;

@@ -11,12 +11,15 @@ export interface ExtCommandDef {
   fmt?: string;
   /** Bit names (bit 0 first) for answer kind 'bits'. */
   bits?: string[];
-  /** Answer kind 'scaled' and fmt 'dtr0Scaled': value × scale, in unit. */
+  /** Answer kind 'scaled' and fmt 'dtr0Scaled': value × scale + offset, in unit. */
   scale?: number;
+  offset?: number;
   unit?: string;
   /** Meaning of the value 0 (fmt 'dtr0Scaled') or 255 (answer kind 'scaled'). */
   at0?: string;
   at255?: string;
+  /** Shown after the answer, e.g. where further answer bytes went. */
+  note?: string;
 }
 
 const byType = new Map<number, Map<number, ExtCommandDef>>();
@@ -61,12 +64,22 @@ const TEST_TIMING = [
 ];
 
 /** An answer byte that counts `scale` units, e.g. QUERY RATED DURATION in 2 min steps. */
-export function formatScaled(b: number, def: Pick<ExtCommandDef, 'scale' | 'unit' | 'at255'>): string {
+export function formatScaled(b: number, def: Pick<ExtCommandDef, 'scale' | 'offset' | 'unit' | 'at255'>): string {
   if (b === 255 && def.at255) return `${def.at255} (255)`;
-  return `${b * (def.scale ?? 1)} ${def.unit ?? ''}`.trim() + ` (${b})`;
+  const v = Math.round((b * (def.scale ?? 1) + (def.offset ?? 0)) * 1000) / 1000;
+  return `${v} ${def.unit ?? ''}`.trim() + ` (${b})`;
 }
 
-/** Human-readable parameters of a DT6/DT8 extended command, using the tracked DTR contents. */
+const THRESHOLDS = ['up switch-on', 'up switch-off', 'down switch-on', 'down switch-off'];
+
+/** DT7 QUERY SWITCH STATUS: bits 2-3 name the last threshold reached. */
+export function formatSwitchStatus(b: number): string {
+  const rest = b & ~0b1100;
+  return `0x${b.toString(16).padStart(2, '0').toUpperCase()} (last threshold: ${THRESHOLDS[(b >> 2) & 3]}`
+    + (rest ? `, other bits 0x${rest.toString(16).padStart(2, '0').toUpperCase()}` : '') + ')';
+}
+
+/** Human-readable parameters of an extended command, using the tracked DTR contents. */
 export function describeExtParams(def: ExtCommandDef, r: DtrValues): string[] {
   const { dtr0: d0, dtr1: d1, dtr2: d2 } = r;
   const w = d0 !== undefined && d1 !== undefined ? (d1 << 8) | d0 : undefined;
@@ -98,6 +111,8 @@ export function describeExtParams(def: ExtCommandDef, r: DtrValues): string[] {
       return d0 === undefined ? unknown : [d0 === 0 ? 'standard (logarithmic)' : d0 === 1 ? 'linear' : `invalid ${d0}`];
     case 'level':
       return d0 === undefined ? unknown : [`level ${formatLevel(d0)}`];
+    case 'threshold':
+      return d0 === undefined ? unknown : [d0 === 255 ? 'MASK (disabled)' : `level ${d0}`];
     case 'dtr0Scaled':
       return d0 === undefined ? unknown : [d0 === 0 && def.at0 ? def.at0 : `${d0 * (def.scale ?? 1)} ${def.unit ?? ''}`.trim()];
     case 'testTiming':

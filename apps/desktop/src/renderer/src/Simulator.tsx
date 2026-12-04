@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import {
-  DT1_FEATURES, buildCommand, buildDapc, dt1BatteryByte, dt1FailureByte, dt1QuarterHoursUntil, dt1StatusByte, lookupExtended, channelToLevel, colourLabel, extendedFadeUs, fadeRateStepsPerSecond, fadeTimeSeconds,
+  DT1_FEATURES, DT4_LAMP_W, DT4_SUPPLY_V, dt4Load, dt5OutputVolts, buildCommand, buildDapc, dt1BatteryByte, dt1FailureByte, dt1QuarterHoursUntil, dt1StatusByte, lookupExtended, channelToLevel, colourLabel, extendedFadeUs, fadeRateStepsPerSecond, fadeTimeSeconds,
   gearBrightness, gearColour, kelvinToXy, levelToPercent, mirekToKelvin, mirekToXy, seqSetRgb, seqSetTc, seqSetXy,
   toHex, xyToRgb, type GearState, type Row, type SeqFrame, type TargetSpec
 } from '@dali-scout/core';
@@ -23,7 +23,9 @@ interface Props {
 
 const SPEEDS = [0.1, 0.25, 0.5, 1, 2, 5, 10];
 const GEAR_TYPES: [GearType, string][] = [
-  ['plain', 'Plain gear'], ['dt0', 'DT0 fluorescent'], ['dt1', 'DT1 emergency'], ['dt6', 'DT6 LED'], ['rgb', 'DT8 RGB'], ['rgbw', 'DT8 RGBW'],
+  ['plain', 'Plain gear'], ['dt0', 'DT0 fluorescent'], ['dt1', 'DT1 emergency'], ['dt2', 'DT2 discharge (HID)'],
+  ['dt3', 'DT3 low-voltage halogen'], ['dt4', 'DT4 incandescent dimmer'], ['dt5', 'DT5 1-10 V converter'],
+  ['dt6', 'DT6 LED (ed.2)'], ['dt6-ed1', 'DT6 LED (ed.1)'], ['dt7', 'DT7 switching (relay)'], ['rgb', 'DT8 RGB'], ['rgbw', 'DT8 RGBW'],
   ['rgb-ct', 'DT8 RGB+CT'], ['tc', 'DT8 CT only'], ['xy', 'DT8 xy only']
 ];
 
@@ -312,6 +314,10 @@ function Detail({ g, run, onGone }: { g: SimGearView; run: (c: SimCommand) => Pr
       {s.dt8 && <ColourPanel g={g} />}
       {s.dt6 && <Dt6Panel s={s} />}
       {s.dt1 && <Dt1Panel g={g} run={run} />}
+      {s.dt3 && <Dt3Panel s={s} />}
+      {s.dt4 && <Dt4Panel s={s} />}
+      {s.dt5 && <Dt5Panel s={s} />}
+      {s.dt7 && <Dt7Panel s={s} />}
 
       <fieldset>
         <legend>Fault injection</legend>
@@ -501,12 +507,79 @@ export function Dt6Panel({ s }: { s: GearState }) {
   const d = s.dt6!;
   return (
     <fieldset>
-      <legend>DT6 LED</legend>
+      <legend>DT6 LED (IEC 62386-207 ed.{d.edition})</legend>
       <table className="regs"><tbody>
         <tr><th>Dimming curve</th><td>{d.dimmingCurve === 1 ? 'linear' : 'standard (logarithmic)'}</td></tr>
-        <tr><th>Current protector</th><td>{d.currentProtector ? 'enabled' : 'disabled'}</td></tr>
+        {d.edition === 1 && <tr><th>Current protector</th><td>{d.currentProtector ? 'enabled' : 'disabled'}</td></tr>}
         <tr><th>Fast fade time</th><td>{d.fastFadeTime ? `${d.fastFadeTime * 25} ms` : 'off'} (min {d.minFastFadeTime * 25} ms)</td></tr>
         <tr><th>Reference power</th><td>{d.referenceUntilUs ? 'measuring…' : d.referencePowerDone ? 'done' : '—'}</td></tr>
+      </tbody></table>
+    </fieldset>
+  );
+}
+
+const reference = (r: { referenceUntilUs: number; referencePowerDone: boolean }) =>
+  r.referenceUntilUs ? 'measuring…' : r.referencePowerDone ? 'done' : '—';
+const curve = (c: number) => (c === 1 ? 'linear' : 'standard (logarithmic)');
+
+export function Dt3Panel({ s }: { s: GearState }) {
+  const d = s.dt3!;
+  return (
+    <fieldset>
+      <legend>DT3 low-voltage halogen</legend>
+      <table className="regs"><tbody>
+        <tr><th>Current protector</th><td>{d.currentProtector ? 'enabled' : 'disabled'}</td></tr>
+        <tr><th>Reference power</th><td>{reference(d)}</td></tr>
+      </tbody></table>
+    </fieldset>
+  );
+}
+
+export function Dt4Panel({ s }: { s: GearState }) {
+  const d = s.dt4!;
+  const l = dt4Load(s);
+  return (
+    <fieldset>
+      <legend>DT4 incandescent dimmer ({DT4_LAMP_W} W lamp, trailing edge)</legend>
+      <table className="regs"><tbody>
+        <tr><th>Dimming curve</th><td>{curve(d.dimmingCurve)}</td></tr>
+        <tr><th>Load</th><td>{l.loadV.toFixed(0)} V, {l.currentA.toFixed(2)} A, {l.powerW.toFixed(1)} W</td></tr>
+        <tr><th>Supply</th><td>{DT4_SUPPLY_V} V, 50 Hz · dimmer {l.temperatureC.toFixed(0)} °C</td></tr>
+        <tr><th>Reference power</th><td>{reference(d)}</td></tr>
+      </tbody></table>
+    </fieldset>
+  );
+}
+
+export function Dt5Panel({ s }: { s: GearState }) {
+  const d = s.dt5!;
+  return (
+    <fieldset>
+      <legend>DT5 1-10 V converter</legend>
+      <table className="regs"><tbody>
+        <tr><th>Output</th><td>{dt5OutputVolts(s).toFixed(2)} V (range {d.range0to10 ? '0-10 V' : '1-10 V'})</td></tr>
+        <tr><th>Pull-up</th><td>{d.pullUp ? 'on' : 'off'}</td></tr>
+        <tr><th>Dimming curve</th><td>{curve(d.dimmingCurve)}</td></tr>
+        <tr><th>Physical minimum</th><td>{s.physicalMin}</td></tr>
+      </tbody></table>
+    </fieldset>
+  );
+}
+
+const THRESHOLD_NAMES = ['up switch-on', 'up switch-off', 'down switch-on', 'down switch-off'];
+
+export function Dt7Panel({ s }: { s: GearState }) {
+  const d = s.dt7!;
+  return (
+    <fieldset>
+      <legend>DT7 switching (relay)</legend>
+      <table className="regs"><tbody>
+        <tr><th>Output</th><td>{d.output ? 'ON' : 'off'} (level {s.actualLevel} is the virtual output value)</td></tr>
+        {d.thresholds.map((v, i) => (
+          <tr key={i}><th>{THRESHOLD_NAMES[i]}</th><td>{v === 255 ? 'MASK (disabled)' : v}{d.lastThreshold === i ? ' · last reached' : ''}</td></tr>
+        ))}
+        <tr><th>Error hold-off time</th><td>{d.errorHoldOffTime}</td></tr>
+        <tr><th>Reference power</th><td>{reference(d)}</td></tr>
       </tbody></table>
     </fieldset>
   );

@@ -2,7 +2,7 @@ import type { BusFrame } from './frame.js';
 import { toHex } from './frame.js';
 import { lookupCommand, lookupSpecial, type AnswerKind, type CommandDef } from './commands.js';
 import { formatLevel, MASK } from './level.js';
-import { describeExtParams, formatBits, formatScaled, type ExtCommandDef, formatColourFeatures, formatColourStatus, lookupExtended } from './ext-commands.js';
+import { describeExtParams, formatBits, formatScaled, formatSwitchStatus, type ExtCommandDef, formatColourFeatures, formatColourStatus, lookupExtended } from './ext-commands.js';
 
 export type DecodedClass =
   | 'arc' | 'config' | 'query' | 'special' | 'extended'
@@ -36,7 +36,7 @@ export interface Decoded {
 
 interface Pending {
   seq: number;
-  def: { name: string } & Pick<ExtCommandDef, 'bits' | 'scale' | 'unit' | 'at255'>;
+  def: { name: string } & Pick<ExtCommandDef, 'bits' | 'scale' | 'offset' | 'unit' | 'at255' | 'note'>;
   kind: AnswerKind;
 }
 
@@ -107,7 +107,7 @@ export class Decoder {
         params: [hexByte(b)], warnings: ['Reply without a preceding query']
       });
     }
-    const text = this.formatAnswer(p.kind, b, p.def);
+    const text = this.formatAnswer(p.kind, b, p.def) + (p.def.note ? ` (${p.def.note})` : '');
     return base({
       layer: '102', class: 'answer', command: 'ANSWER', target: 'Gear',
       summary: `→ ${text}`, params: [hexByte(b)], answerTo: p.seq,
@@ -132,6 +132,7 @@ export class Decoder {
       case 'bits': return formatBits(b, def.bits ?? []);
       case 'scaled': return formatScaled(b, def);
       case 'battery': return b === 255 ? 'unknown (255)' : `${b} (${Math.round((b / 254) * 100)} %)`;
+      case 'switch-status': return formatSwitchStatus(b);
       case 'fast-fade': return b === 0 ? 'off (0)' : `${b * 25} ms (${b})`;
       case 'colour-status': return formatColourStatus(b);
       case 'colour-features': return formatColourFeatures(b);

@@ -23,8 +23,13 @@ export interface DaliApi {
   importSimState(): Promise<SimCommandResult>;
 }
 
-/** What kind of gear to add: plain, DT0 fluorescent, DT1 emergency, DT6 LED, or a DT8 colour preset. */
-export type GearType = 'plain' | 'dt0' | 'dt1' | 'dt6' | 'rgb' | 'rgbw' | 'rgb-ct' | 'tc' | 'xy';
+/**
+ * What kind of gear to add: plain, DT0 fluorescent, DT1 emergency, DT2 discharge (HID), DT3 low-voltage
+ * halogen, DT4 incandescent dimmer, DT5 1-10 V converter, DT6 LED (ed.2, or ed.1), DT7 switching, or a
+ * DT8 colour preset.
+ */
+export type GearType = 'plain' | 'dt0' | 'dt1' | 'dt2' | 'dt3' | 'dt4' | 'dt5' | 'dt6' | 'dt6-ed1' | 'dt7'
+  | 'rgb' | 'rgbw' | 'rgb-ct' | 'tc' | 'xy';
 
 export interface SavedStateInfo { name: string; savedAt: string; gears: number }
 

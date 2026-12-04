@@ -154,7 +154,7 @@ describe('SourceManager simulator', () => {
     await mgr.stop();
   }, 20_000);
 
-  it('adds DT0, DT6 and DT8 gear and clones their configuration', async () => {
+  it('adds gear of every device type and clones their configuration', async () => {
     const { mgr, simStates } = setup();
     await mgr.startVirtual();
     await mgr.simCommand({ type: 'clear' });
@@ -178,6 +178,19 @@ describe('SourceManager simulator', () => {
     await wait(80);
     const clone = simStates().at(-1)!.gears.at(-1)!.state;
     expect(clone.dt8!.cfg.primaries).toBe(4);
+    // every other device type of the picker
+    await mgr.simCommand({ type: 'clear' });
+    for (const gearType of ['dt2', 'dt3', 'dt4', 'dt5', 'dt6-ed1', 'dt7'] as const) {
+      await mgr.simCommand({ type: 'add', count: 1, addressed: true, gearType });
+    }
+    await wait(80);
+    const more = simStates().at(-1)!.gears;
+    expect(more.map((x) => x.state.deviceTypes)).toEqual([[2], [3], [4], [5], [6], [7]]);
+    expect(more[4]!.state.dt6!.edition).toBe(1);
+    expect(g[1]!.state.dt6!.edition).toBe(2);
+    await mgr.simCommand({ type: 'clone', id: more[4]!.id });
+    await wait(80);
+    expect(simStates().at(-1)!.gears.at(-1)!.state.dt6!.edition).toBe(1);
     expect(clone.shortAddress).toBeNull();
     await mgr.stop();
   });

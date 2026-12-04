@@ -138,6 +138,8 @@ export interface Dt1State {
 // ---- DT6 (IEC 62386-207 LED modules) ------------------------------------------------------
 
 export interface Dt6State {
+  /** Edition of IEC 62386-207 the gear follows: 1 (2009, DALI-1) or 2 (2018, DALI-2). */
+  edition: 1 | 2;
   /** 0 = standard (logarithmic) dimming curve, 1 = linear. */
   dimmingCurve: 0 | 1;
   currentProtector: boolean;
@@ -147,6 +149,53 @@ export interface Dt6State {
   /** Time until which a REFERENCE SYSTEM POWER measurement runs (0 = not running). */
   referenceUntilUs: number;
   referencePowerDone: boolean;
+}
+
+/** A REFERENCE SYSTEM POWER measurement (DT3, DT4, DT6, DT7). */
+export interface ReferenceState {
+  /** Time until which the measurement runs (0 = not running). */
+  referenceUntilUs: number;
+  referencePowerDone: boolean;
+}
+
+// ---- DT3 (IEC 62386-204 low-voltage halogen) ------------------------------------------------
+
+export interface Dt3State extends ReferenceState {
+  currentProtector: boolean;
+}
+
+// ---- DT4 (IEC 62386-205 incandescent lamp dimmers) -------------------------------------------
+
+export interface Dt4State extends ReferenceState {
+  /** 0 = standard (logarithmic) dimming curve, 1 = linear. */
+  dimmingCurve: 0 | 1;
+}
+
+// ---- DT5 (IEC 62386-206 conversion to a 1-10 V / 0-10 V control voltage) ----------------------
+
+export interface Dt5State {
+  /** Output range 0-10 V instead of 1-10 V. */
+  range0to10: boolean;
+  /** Internal pull-up resistor on the control voltage output. */
+  pullUp: boolean;
+  dimmingCurve: 0 | 1;
+}
+
+// ---- DT7 (IEC 62386-208 switching function) --------------------------------------------------
+
+/** Index into Dt7State.thresholds. */
+export type Dt7Threshold = 0 | 1 | 2 | 3;
+
+export interface Dt7State extends ReferenceState {
+  /** up switch-on, up switch-off, down switch-on, down switch-off; 255 = MASK (disabled). */
+  thresholds: [number, number, number, number];
+  errorHoldOffTime: number;
+  /** The switched output (relay). */
+  output: boolean;
+  /** Last threshold reached (QUERY SWITCH STATUS bits 2-3). */
+  lastThreshold: Dt7Threshold;
+  /** Virtual output value at the last evaluation, to tell rising from falling. */
+  lastLevel: number;
 }
 
 export interface GearFaults {
@@ -222,6 +271,10 @@ export interface GearState {
   dt6?: Dt6State;
   /** Present on gear with device type 1. */
   dt1?: Dt1State;
+  dt3?: Dt3State;
+  dt4?: Dt4State;
+  dt5?: Dt5State;
+  dt7?: Dt7State;
 }
 
 export interface GearConfig {
@@ -233,6 +286,8 @@ export interface GearConfig {
   faults?: Partial<GearFaults>;
   /** DT8 colour capabilities: a preset name or explicit values. Implies device type 8. */
   colour?: Dt8Preset | Partial<Dt8Config>;
+  /** DT6: edition of IEC 62386-207 (default 2). */
+  dt6Edition?: 1 | 2;
 }
 
 export interface Times {

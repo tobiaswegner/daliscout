@@ -23,5 +23,7 @@ export interface GearExtension {
   advance?(simUs: number, s: GearState): boolean;
   /** RESET command (or reset values). */
   reset?(s: GearState): void;
+  /** Answer to QUERY ACTUAL LEVEL when it is not the level itself (DT7: the switched output). */
+  actualLevel?(s: GearState): number | undefined;
   scene?(kind: 'store' | 'remove' | 'recall', n: number, ctx: ExtContext): void;
 }

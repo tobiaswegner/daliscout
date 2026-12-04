@@ -75,6 +75,20 @@ describe('Simulator view', () => {
     expect(html).toContain('Mains failure');
     expect(html).toContain('maintained');
   });
+  it('renders the DT3, DT4, DT5, DT7 and DT6 ed.2 panels', async () => {
+    const sim = new Simulation();
+    const st = (deviceTypes: number[]) => sim.addGear({ deviceTypes, shortAddress: deviceTypes[0]! }).s;
+    const { Dt3Panel, Dt4Panel, Dt5Panel, Dt6Panel, Dt7Panel } = await import('../src/renderer/src/Simulator');
+    expect(renderToString(<Dt3Panel s={st([3])} />)).toContain('Current protector');
+    expect(renderToString(<Dt4Panel s={st([4])} />)).toContain('230 V, 0.43 A, 100.0 W');
+    expect(renderToString(<Dt5Panel s={st([5])} />)).toContain('10.00 V (range 1-10 V)');
+    const dt7 = renderToString(<Dt7Panel s={st([7])} />);
+    expect(dt7).toContain('ON');
+    expect(dt7).toContain('MASK (disabled)');
+    const dt6 = renderToString(<Dt6Panel s={st([6])} />);
+    expect(dt6).toContain('ed.2');
+    expect(dt6).not.toContain('Current protector');
+  });
   it('shows a start button while the virtual bus is not running', () => {
     const html = renderToString(<Simulator sim={{ ...simState(), active: false }} run={noop} active={false} canSend={false} total={0} rowAt={() => undefined} version={0} />);
     expect(html).toContain('Start virtual bus');

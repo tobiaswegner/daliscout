@@ -284,8 +284,8 @@ describe('DT8 scenes, reset, storage', () => {
   });
 });
 
-describe('DT6', () => {
-  const dt6 = () => bench({ deviceTypes: [6] });
+describe('DT6 ed.1', () => {
+  const dt6 = () => bench({ deviceTypes: [6], dt6Edition: 1 });
   it('reports its identity and defaults', () => {
     const b = dt6();
     expect(b.tx(0x0b, 0x99)).toBe(6);
@@ -373,7 +373,7 @@ describe('DT0', () => {
     const b = bench({ deviceTypes: [0, 6] });
     expect(b.tx(0x0b, 0x99)).toBe(254);
     expect(b.ext(0, 0xff)).toBe(1);
-    expect(b.ext(6, 0xed)).toBe(0b0101);
+    expect(b.ext(6, 0xff)).toBe(2);
   });
 });
 

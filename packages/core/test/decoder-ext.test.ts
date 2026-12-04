@@ -88,8 +88,8 @@ describe('DT6 answers and QUERY EXTENDED VERSION NUMBER', () => {
     }
   });
   it('device types without a table still show other opcodes generically', () => {
-    const r = run(['C1 07', 'FF E0']);
-    expect(r[1]!.command).toBe('DT7 EXTENDED COMMAND');
+    const r = run(['C1 09', 'FF E0']);
+    expect(r[1]!.command).toBe('DT9 EXTENDED COMMAND');
   });
 });
 

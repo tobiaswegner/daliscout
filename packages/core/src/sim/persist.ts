@@ -56,12 +56,19 @@ function migrateDt0(raw: Record<string, unknown>): void {
   delete raw['dt0'];
 }
 
+/** States saved before DT6 knew editions follow ed.1 (that is how they behaved). */
+function migrateDt6(raw: Record<string, unknown>): void {
+  const d = raw['dt6'];
+  if (isObj(d) && !('edition' in d)) d['edition'] = 1;
+}
+
 /** Check one gear state from untrusted input and return a deep copy of it. */
 export function validateGearState(raw: unknown, id: number): GearState {
   const where = `gear ${id}`;
   if (!isObj(raw)) throw new Error(`${where}: object expected`);
   if (!Array.isArray(raw['deviceTypes']) || !raw['deviceTypes'].every((d) => isInt(d, 0, 255))) throw new Error(`${where}.deviceTypes: list of device types expected`);
   migrateDt0(raw);
+  migrateDt6(raw);
   const dt8 = isObj(raw['dt8']) ? raw['dt8'] : undefined;
   let tmpl: GearState;
   try {
@@ -80,6 +87,11 @@ export function validateGearState(raw: unknown, id: number): GearState {
   if (s.dt1) {
     if (s.dt1.test !== null && s.dt1.test !== 'function' && s.dt1.test !== 'duration') throw new Error(`${where}.dt1.test: invalid`);
     if (!['rest', 'normal', 'emergency', 'extended', 'function', 'duration'].includes(s.dt1.mode)) throw new Error(`${where}.dt1.mode: invalid`);
+  }
+  if (s.dt6 && s.dt6.edition !== 1 && s.dt6.edition !== 2) throw new Error(`${where}.dt6.edition: 1 or 2 expected`);
+  if (s.dt7) {
+    if (s.dt7.thresholds.length !== 4 || !s.dt7.thresholds.every((v) => isInt(v, 0, 255))) throw new Error(`${where}.dt7.thresholds: 4 values 0..255 expected`);
+    if (!isInt(s.dt7.lastThreshold, 0, 3)) throw new Error(`${where}.dt7.lastThreshold: 0..3 expected`);
   }
   if (s.dt8) {
     if (s.dt8.sceneColours.length !== 16) throw new Error(`${where}.dt8.sceneColours: 16 entries expected`);
@@ -121,7 +133,7 @@ export function rebaseGearTimes(s: GearState, delta: number): void {
   if (s.initDeadlineUs) s.initDeadlineUs += delta;
   if (s.identifyUntilUs) s.identifyUntilUs += delta;
   if (s.fade) s.fade.startUs += delta;
-  if (s.dt6?.referenceUntilUs) s.dt6.referenceUntilUs += delta;
+  for (const r of [s.dt3, s.dt4, s.dt6, s.dt7]) if (r?.referenceUntilUs) r.referenceUntilUs += delta;
   if (s.dt8?.fade) s.dt8.fade.startUs += delta;
   const d = s.dt1;
   if (d) {

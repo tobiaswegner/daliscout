@@ -3,8 +3,25 @@ import {
   type BusFrame, type CommissioningIo, type GearConfig, type SimStateFile
 } from '@dali-scout/core';
 import { Dali104Transport, VirtualBus, attachSimulation, createHostClock, type DaliTransport, type VirtualTransport } from '@dali-scout/transports';
-import type { SavedStateInfo, SimCommand, SimCommandResult, SimState } from '../shared';
+import type { GearType, SavedStateInfo, SimCommand, SimCommandResult, SimState } from '../shared';
 import type { SimPersistence } from './sim-store';
+
+/** Gear configuration for a gear type picked in the UI. */
+export function gearConfigFor(gt: GearType): GearConfig {
+  switch (gt) {
+    case 'plain': return {};
+    case 'dt0': return { deviceTypes: [0] };
+    case 'dt1': return { deviceTypes: [1] };
+    case 'dt2': return { deviceTypes: [2] };
+    case 'dt3': return { deviceTypes: [3] };
+    case 'dt4': return { deviceTypes: [4] };
+    case 'dt5': return { deviceTypes: [5] };
+    case 'dt6': return { deviceTypes: [6], dt6Edition: 2 };
+    case 'dt6-ed1': return { deviceTypes: [6], dt6Edition: 1 };
+    case 'dt7': return { deviceTypes: [7] };
+    default: return { colour: gt };
+  }
+}
 
 const TICK_MS = 50;
 const DEFAULT_GEARS = 8;
@@ -201,7 +218,7 @@ export class SimHost {
         const n = Math.max(1, Math.min(65, Math.floor(cmd.count)));
         if (sim.gears.length + n > sim.maxGears) throw new Error(`At most ${sim.maxGears} gears fit (have ${sim.gears.length})`);
         const gt = cmd.gearType ?? 'plain';
-        const cfg: GearConfig = gt === 'plain' ? {} : gt === 'dt0' ? { deviceTypes: [0] } : gt === 'dt1' ? { deviceTypes: [1] } : gt === 'dt6' ? { deviceTypes: [6] } : { colour: gt };
+        const cfg = gearConfigFor(gt);
         if (cmd.addressed) {
           // lowest free short addresses; the rest stay unaddressed
           const used = new Set(sim.gears.map((g) => g.s.shortAddress));
@@ -217,7 +234,7 @@ export class SimHost {
       case 'remove': if (!sim.removeGear(cmd.id)) throw new Error(`No gear with id ${cmd.id}`); return undefined;
       case 'clone': {
         const src = gear(cmd.id).s;
-        const g = sim.addGear({ name: `${src.name} copy`, physicalMin: src.physicalMin, deviceTypes: src.deviceTypes, version: src.version, colour: src.dt8?.cfg });
+        const g = sim.addGear({ name: `${src.name} copy`, physicalMin: src.physicalMin, deviceTypes: src.deviceTypes, version: src.version, colour: src.dt8?.cfg, dt6Edition: src.dt6?.edition });
         // an independent unaddressed copy of the configuration (a duplicate short address would clash on a real bus)
         const keep = createGearState(g.id, { name: g.s.name });
         Object.assign(g.s, structuredClone({ ...src, name: keep.name, shortAddress: null, memory: keep.memory }));

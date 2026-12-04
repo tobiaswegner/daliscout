@@ -10,7 +10,9 @@ export type AnswerKind =
   /** Value × `scale` `unit`; 255 shown as `at255` (DT1 times). */
   | 'scaled'
   /** Battery charge 0..254, 255 = unknown (DT1). */
-  | 'battery';
+  | 'battery'
+  /** DT7 QUERY SWITCH STATUS: the last threshold reached (bits 2-3). */
+  | 'switch-status';
 
 export interface CommandDef {
   code: number;
